@@ -81,6 +81,12 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .ans button{display:flex;align-items:center;gap:12px;text-align:left;min-height:58px;padding:10px 14px;background:var(--paper);border:3px solid var(--ink);border-radius:10px;box-shadow:0 5px 0 var(--ink);font-weight:600;font-size:16px;transition:transform .08s}
 .ans button:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 7px 0 var(--ink)}
 .ans button:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.ans button .kb{flex:none;margin-left:auto;font:700 13px/1 "Be Vietnam Pro",sans-serif;color:var(--mut);border:2px solid #cfc6b4;border-bottom-width:4px;border-radius:6px;padding:4px 7px;white-space:nowrap}
+.ans button.bad .kb{color:#bbb}
+@media(hover:none),(pointer:coarse){.ans button .kb{display:none}}
+.btn.auto{position:relative;overflow:hidden}
+.btn.auto::after{content:"";position:absolute;left:0;bottom:0;height:5px;width:0;background:var(--ink);animation:fillbar var(--d) linear forwards}
+@keyframes fillbar{to{width:100%}}
 .ans button .k{flex:none;width:34px;height:34px;border-radius:50%;background:var(--gold);border:3px solid var(--ink);display:grid;place-items:center;font:800 18px/1 "Baloo 2",sans-serif}
 .ans button:disabled{cursor:default}
 .ans button.ok{background:var(--gold)}
@@ -455,7 +461,7 @@ de:{title:'Deutsch Duell',lang:'tiếng Đức',says:'sagt',ph:['Wumm!','Zack!',
 en:{title:'English Duel',lang:'tiếng Anh',says:'says',ph:['Bam!','Pow!','Whack!','Boom!','Wham!'],eh:['Ouch!','Oops!','Wrong!'],ok:['Correct! Trúng đòn!','Nice one! Đòn đẹp!','Spot on! Đánh tiếp!'],end:['K.O.! You win!','K.O. … You lose','Draw','Win on points!','Lost on points'],perfect:'Excellent!'}
 };
 let LV=LVD,Q=QD,LANG='de';
-const L='ABCD';
+const L='ABCD',KEYS='asdw';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -525,7 +531,7 @@ let HERO=store.get('dd-hero','minh');if(!HEROES[HERO])HERO='minh';
 function setHero(){const h=HEROES[HERO];$('pf').innerHTML=fighter(h);$('pn').textContent=h.nm}
 setHero();
 
-let S={lv:'A1',phase:'menu'},timer=null,actx=null,TL=store.get('dd-tl',8)===5?5:8,NQ=[10,15,20].includes(store.get('dd-nq',10))?store.get('dd-nq',10):10;
+let S={lv:'A1',phase:'menu'},timer=null,autoT=null,KB=false,actx=null,TL=store.get('dd-tl',8)===5?5:8,NQ=[10,15,20].includes(store.get('dd-nq',10))?store.get('dd-nq',10):10;
 const bk=()=>LANG+'-'+S.lv+'-'+TL+'s-'+NQ+'q';
 LANG=store.get('dd-lang','de')==='en'?'en':'de';
 function setLang(){LV=LANG==='en'?LVE:LVD;Q=LANG==='en'?QE:QD;$('berlin').style.display=LANG==='en'?'none':'';$('london').style.display=LANG==='en'?'':'none'}
@@ -547,6 +553,7 @@ function hp(){
 function resetFx(){for(const id of['pf','ef']){$(id).className='fx idle'}}
 
 function menu(){
+  clearTimeout(autoT);
   stopT();S={lv:S.lv||'A1',phase:'menu'};S.php=100;S.ehp=100;hp();setOpp();resetFx();$('clock').textContent=TL;$('clock').classList.remove('warn');
   $('pw').innerHTML=`<h1>${TX[LANG].title}</h1>
   <p class="lead">Đối thủ tấn công bằng một câu ${TX[LANG].lang}. Chọn đáp án đúng để tung đòn, chọn sai hoặc hết giờ thì bị đánh. Mỗi hiệp ${NQ} câu, mỗi đòn mất ${Math.ceil(100/NQ)}% máu: sai cả ${NQ} câu mới bị hạ gục. Phải trả lời thật nhanh!</p>
@@ -555,7 +562,7 @@ function menu(){
   <div class="spd" role="group" aria-label="Số câu mỗi hiệp"><span>Số câu mỗi hiệp:</span>${[10,15,20].map(n=>`<button id="nq-${n}" data-nq="${n}" aria-pressed="${n===NQ}">${n} câu</button>`).join('')}</div>
   <div class="spd" role="group" aria-label="Thời gian mỗi câu"><span>Thời gian mỗi câu:</span>${[8,5].map(t=>`<button id="tl-${t}" data-tl="${t}" aria-pressed="${t===TL}">${t} giây${t===5?' · khó':''}</button>`).join('')}</div>
   <div class="lv" role="group" aria-label="Chọn cấp độ">${Object.entries(LV).map(([k,o])=>`<button id="lv-${k}" data-lv="${k}" aria-pressed="${k===S.lv}"><span class="big">${k}</span><span class="op">${esc(o.op)}, ${esc(o.role)}</span><span class="ds">${esc(o.ds)}</span><span class="ds">${best[LANG+'-'+k+'-'+TL+'s-'+NQ+'q']!=null?'Kỷ lục ('+NQ+' câu, '+TL+' giây): '+best[LANG+'-'+k+'-'+TL+'s-'+NQ+'q']+' điểm':'Chưa đấu'}</span></button>`).join('')}</div>
-  <div class="row"><button class="btn" id="go">Vào trận ▶</button><span class="note">Phím tắt: A–D hoặc 1–4 để chọn, Enter để đi tiếp.</span></div>`;
+  <div class="row"><button class="btn" id="go">Vào trận ▶</button><span class="note">Trên máy tính: bấm A S D W hoặc 1 2 3 4 để chọn đáp án A B C D, tự sang câu tiếp. Enter để vào trận.</span></div>`;
   $('pw').querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{S.lv=b.dataset.lv;menu()});
   $('go').onclick=start;
   $('pw').querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;store.set('dd-lang',LANG);setLang();menu()});
@@ -565,6 +572,7 @@ function menu(){
 }
 
 function start(){
+  clearTimeout(autoT);
   const pool=Q.map((q,i)=>i).filter(i=>Q[i][0]===S.lv);
   const n=Math.min(NQ,pool.length);
   const seen=store.get('dd-seen',{}),sk=LANG+S.lv;let sn=(seen[sk]||[]).filter(i=>pool.includes(i));if(pool.length-sn.length<n)sn=[];const pick=shuf(pool.filter(i=>!sn.includes(i))).concat(shuf(sn)).slice(0,n);seen[sk]=sn.concat(pick);store.set('dd-seen',seen);
@@ -580,7 +588,7 @@ function ask(){
   S.phase='q';S.t=TL;
   $('pw').innerHTML=`<p class="sit"><span class="tag">Câu ${S.k+1}/${S.qs.length}</span>${esc(d[1])}${prog()}</p>
   <div class="bub"><div class="who">${esc(o.op)} ${TX[LANG].says}:</div><p class="de">${esc(d[2])}</p><p class="ask">${esc(d[3])}</p></div>
-  <div class="ans">${q.o.map((oi,j)=>`<button id="a${j}" data-j="${j}"><span class="k">${L[j]}</span><span>${esc(d[4][oi])}</span></button>`).join('')}</div>
+  <div class="ans">${q.o.map((oi,j)=>`<button id="a${j}" data-j="${j}"><span class="k">${L[j]}</span><span>${esc(d[4][oi])}</span><kbd class="kb" aria-hidden="true">${KEYS[j].toUpperCase()} · ${j+1}</kbd></button>`).join('')}</div>
   <div id="fbx"></div>`;
   $('pw').querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>answer(+b.dataset.j));
   startT();
@@ -605,8 +613,8 @@ function anim(att,def,txt,sub){
   setTimeout(()=>{a.classList.remove('atk');d.classList.remove('hit');if(S.php>0)$('pf').classList.add('idle');if(S.ehp>0)$('ef').classList.add('idle')},700);
 }
 
-function answer(j){
-  if(S.phase!=='q')return;stopT();S.phase='fb';
+function answer(j,kb){
+  if(S.phase!=='q')return;if(j>=0)KB=!!kb;stopT();S.phase='fb';
   const q=S.qs[S.k],d=Q[q.i],right=q.o.indexOf(0),ok=j===right;
   S.res[S.k]=ok;q.pick=j;
   $('pw').querySelectorAll('[data-j]').forEach(b=>{const x=+b.dataset.j;b.disabled=true;b.classList.add(x===right?'ok':x===j?'bad':'dim')});
@@ -628,9 +636,11 @@ function answer(j){
   $('pw').querySelector('.prog').outerHTML=prog();
   $('fbx').innerHTML=`<div class="fb"><div><h3>${esc(head)}</h3><p>${ok?'':'Đáp án đúng: <b>'+esc(d[4][0])+'</b>. '}${esc(d[5])}</p></div><button class="btn" id="nx">${over?'Xem kết quả':'Câu tiếp'} →</button></div>`;
   $('nx').onclick=next;$('nx').focus({preventScroll:true});
+  if(KB){const ms=ok?1300:2800;$('nx').style.setProperty('--d',ms+'ms');$('nx').classList.add('auto');clearTimeout(autoT);autoT=setTimeout(next,ms)}
 }
 
 function next(){
+  clearTimeout(autoT);
   if(S.phase!=='fb')return;
   if(S.ehp<=0||S.php<=0||S.k>=S.qs.length-1)return end();
   S.k++;ask();
@@ -655,10 +665,12 @@ function end(){
 }
 
 document.addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
   const k=e.key.toLowerCase();
-  if(S.phase==='q'){const i='abcd'.indexOf(k)>=0?'abcd'.indexOf(k):'1234'.indexOf(k);if(i>=0){e.preventDefault();answer(i)}}
-  else if(S.phase==='fb'&&k==='enter'){e.preventDefault();next()}
+  if(S.phase==='q'){let i=KEYS.indexOf(k);if(i<0)i='1234'.indexOf(k);if(i<0&&e.code&&/^Numpad[1-4]$/.test(e.code))i=+e.code.slice(6)-1;if(i>=0){e.preventDefault();answer(i,true)}}
+  else if(S.phase==='fb'&&(k==='enter'||k===' ')){e.preventDefault();next()}
+  else if(S.phase==='menu'&&k==='enter'&&!(e.target.closest&&e.target.closest('button'))){e.preventDefault();KB=true;start()}
+  else if(S.phase==='end'&&k==='enter'&&!(e.target.closest&&e.target.closest('button'))){e.preventDefault();start()}
 });
 
 window.claude?.hot?.snapshot?.(()=>({lv:S.lv,tl:TL,nq:NQ,hero:HERO,lang:LANG}));
