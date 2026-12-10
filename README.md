@@ -3,7 +3,7 @@
 Game đối kháng học tiếng Đức và tiếng Anh. Đối thủ nói một câu trong một tình huống, bạn chọn A, B, C hoặc D trong 8 hoặc 5 giây, mỗi hiệp 10, 15 hoặc 20 câu: đúng thì tung đòn, sai thì bị đánh mất máu.
 
 - 2 ngôn ngữ: tiếng Đức (Berlin) và tiếng Anh (London)
-- 3 cấp độ A1, A2, B1, mỗi cấp 30 câu, có giải thích bằng tiếng Việt
+- 4 cấp độ A1, A2, B1, B2, mỗi cấp 30 câu, có giải thích bằng tiếng Việt
 - 4 nhân vật hoạt hình để chọn, combo, kỷ lục riêng cho từng chế độ
 - Cài được lên điện thoại như app (PWA), chơi được khi mất mạng
 

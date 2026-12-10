@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <title>Deutsch &amp; English Duel</title>
-<meta name="claude:search" content="Game đối kháng học tiếng Đức và tiếng Anh: hai võ sĩ hoạt hình đầu to đấu nhau trên phố Berlin hoặc London. Đối thủ nói một câu trong một tình huống, người chơi chọn A, B, C hoặc D trong 8 hoặc 5 giây; đúng thì tung đòn, sai thì bị đánh mất máu. Chọn một trong bốn nhân vật, ba cấp độ A1, A2, B1 với 30 câu mỗi cấp, mỗi hiệp 10, 15 hoặc 20 câu, có combo và giải thích ngữ pháp. Giống quiz kết hợp game đánh nhau arcade.">
+<meta name="claude:search" content="Game đối kháng học tiếng Đức và tiếng Anh: hai võ sĩ hoạt hình đầu to đấu nhau trên phố Berlin hoặc London. Đối thủ nói một câu trong một tình huống, người chơi chọn A, B, C hoặc D trong 8 hoặc 5 giây; đúng thì tung đòn, sai thì bị đánh mất máu. Chọn một trong bốn nhân vật, bốn cấp độ A1, A2, B1, B2 với 30 câu mỗi cấp, mỗi hiệp 10, 15 hoặc 20 câu, có combo và giải thích ngữ pháp. Giống quiz kết hợp game đánh nhau arcade.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -95,7 +95,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .btn.ghost{background:var(--paper)}
 h1{font:800 clamp(32px,5vw,48px)/1.05 "Baloo 2",sans-serif;color:#fff;margin:0;letter-spacing:-.01em}
 .lead{color:#fff;margin:4px 0 16px;max-width:62ch}
-.lv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .lv button{background:var(--paper);border:3px solid var(--ink);border-radius:12px;box-shadow:0 5px 0 var(--ink);padding:12px 14px;text-align:left;display:grid;gap:2px}
 .lv button[aria-pressed=true]{background:var(--gold);transform:translateY(-3px);box-shadow:0 8px 0 var(--ink)}
 .lv .big{font:800 30px/1 "Baloo 2",sans-serif}
@@ -127,6 +127,7 @@ h1{font:800 clamp(32px,5vw,48px)/1.05 "Baloo 2",sans-serif;color:#fff;margin:0;l
 .prog{display:flex;gap:5px;margin-left:auto}
 .prog i{width:12px;height:12px;border-radius:50%;background:#fff6;border:2px solid var(--ink)}
 .prog i.y{background:var(--gold)}.prog i.n{background:var(--ink)}.prog i.c{background:#fff}
+@media(max-width:900px){.lv{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){
 .heroes{grid-template-columns:repeat(2,minmax(0,1fr))}
 #stage{height:clamp(210px,38vh,300px)}
@@ -196,7 +197,8 @@ h1{font:800 clamp(32px,5vw,48px)/1.05 "Baloo 2",sans-serif;color:#fff;margin:0;l
 const LVD={
 A1:{op:'Bruno',role:'der Bäcker',ds:'Chào hỏi, mua bán, giới thiệu bản thân',gi:'#f4f1ea',belt:'#c8102e',skin:'#ffd0a8',hair:'#8a4b24',acc:'chef',stache:1,shoe:'#8a4b24'},
 A2:{op:'Klaus',role:'der Schaffner',ds:'Quá khứ, Dativ, đi tàu, đi khám',gi:'#2b4590',belt:'#ffcc00',skin:'#f3c29a',hair:'#d98a3d',acc:'cap',stache:1,shoe:'#16130f'},
-B1:{op:'Frau Streng',role:'die Beamtin',ds:'Mệnh đề phụ, Konjunktiv II, công sở',gi:'#7b5ea7',belt:'#16130f',skin:'#ffd6b8',hair:'#b9b9c4',acc:'bun',shoe:'#c8102e',glasses:1,stern:1}
+B1:{op:'Frau Streng',role:'die Beamtin',ds:'Mệnh đề phụ, Konjunktiv II, công sở',gi:'#7b5ea7',belt:'#16130f',skin:'#ffd6b8',hair:'#b9b9c4',acc:'bun',shoe:'#c8102e',glasses:1,stern:1},
+B2:{op:'Prof. Adler',role:'der Professor',ds:'Konjunktiv I, Passiv, văn phong trang trọng',gi:'#5a3e2b',belt:'#ffcc00',skin:'#ffd0a8',hair:'#d9d9d9',acc:'mortar',shoe:'#16130f',glasses:1,stache:1}
 };
 const QD=[
 ['A1','Gặp người quen buổi sáng','Guten Morgen! Wie geht es Ihnen?','Bạn đáp lại thế nào?',['Danke, gut. Und Ihnen?','Ich heiße gut.','Guten Abend, danke.','Es geht dich.'],'„Wie geht es Ihnen?“ hỏi thăm sức khỏe; đáp „Danke, gut. Und Ihnen?“ (Ihnen = ngài, lịch sự).'],
@@ -288,12 +290,43 @@ const QD=[
 ['B1','Bàn về làm việc tại nhà','Was sind die Vor- und Nachteile vom Homeoffice?','Bạn nêu ý kiến:',['Einerseits spart man Zeit, andererseits fehlt der Kontakt zu Kollegen.','Einerseits spart man Zeit, andererseits der Kontakt fehlt.','Homeoffice ist Vorteil von mir.','Ich spare Homeoffice.'],'einerseits … andererseits = một mặt … mặt khác; động từ vẫn ở vị trí 2.'],
 ['B1','Chiến đấu ngữ pháp','Es ist wichtig, regelmäßig Sport ___.','Infinitiv với zu:',['zu treiben','treiben','getrieben','zu getrieben'],'Es ist wichtig, … zu + Infinitiv (đứng cuối).'],
 ['B1','Chiến đấu ngữ pháp','Die Frau, ___ ich das Buch gegeben habe, ist meine Nachbarin.','Đại từ quan hệ Dativ:',['der','die','denen','dem'],'geben jemandem → Dativ; die Frau → der.'],
-['B1','Xin nghỉ phép','Warum möchten Sie nächste Woche Urlaub nehmen?','Bạn giải thích:',['Meine Schwester heiratet, deshalb möchte ich nach Hause fliegen.','Meine Schwester heiratet, deshalb ich möchte nach Hause fliegen.','Weil Urlaub ist nächste Woche.','Ich nehme Urlaub, deshalb.'],'Sau deshalb, động từ đứng ngay vị trí 2: deshalb möchte ich …']
+['B1','Xin nghỉ phép','Warum möchten Sie nächste Woche Urlaub nehmen?','Bạn giải thích:',['Meine Schwester heiratet, deshalb möchte ich nach Hause fliegen.','Meine Schwester heiratet, deshalb ich möchte nach Hause fliegen.','Weil Urlaub ist nächste Woche.','Ich nehme Urlaub, deshalb.'],'Sau deshalb, động từ đứng ngay vị trí 2: deshalb möchte ich …'],
+["B2","Chiến đấu ngữ pháp","Er behauptet, er ___ krank gewesen.","Konjunktiv I (lời gián tiếp):",["sei", "wäre gewesen", "ist", "war"],"Lời gián tiếp trong văn viết, báo chí dùng Konjunktiv I: er sei … gewesen."],
+["B2","Chiến đấu ngữ pháp","___ der hohen Kosten wurde das Projekt gestoppt.","Giới từ chỉ nguyên nhân:",["Aufgrund", "Obwohl", "Weil", "Damit"],"aufgrund + Genitiv = do, vì (văn viết). weil/obwohl phải đi với mệnh đề."],
+["B2","Chiến đấu ngữ pháp","Die Wohnung ist leider nicht mehr ___ vermieten.","sein + zu + Infinitiv:",["zu", "um", "für", "werden"],"sein + zu + Infinitiv thay cho bị động: ist nicht zu vermieten = không thể cho thuê được."],
+["B2","Chiến đấu ngữ pháp","Das seit Jahren ___ Problem wurde endlich gelöst.","Partizip làm tính từ:",["diskutierte", "diskutierende", "diskutiertes", "diskutieren"],"Vấn đề „được“ bàn luận → Partizip II; sau das ở Nominativ đuôi -e: das diskutierte Problem."],
+["B2","Thảo luận trong cuộc họp","Ich finde, wir sollten das Budget kürzen.","Bạn phản đối lịch sự:",["Da muss ich Ihnen leider widersprechen.", "Da muss ich Sie leider widersprechen.", "Ich widerspreche auf Ihnen.", "Das ist mir widersprochen."],"widersprechen + Dativ: Ihnen widersprechen."],
+["B2","Chiến đấu ngữ pháp","Hätte ich das gewusst, ___ ich nicht gekommen.","Konjunktiv II quá khứ:",["wäre", "hätte", "würde", "war"],"kommen đi với sein → wäre … gekommen (giá mà biết thì đã không đến)."],
+["B2","Chiến đấu ngữ pháp","Er ist nicht nur intelligent, ___ auch fleißig.","Liên từ kép:",["sondern", "aber", "sowie", "oder"],"nicht nur … sondern auch = không những … mà còn."],
+["B2","Chiến đấu ngữ pháp","An den Urlaub kann ich mich kaum ___.","Động từ đi với giới từ:",["erinnern", "denken", "merken", "vergessen"],"sich erinnern an + Akkusativ = nhớ lại."],
+["B2","Viết email khiếu nại","Wie beginnen Sie eine formelle E-Mail an eine Firma?","Bạn không biết tên người nhận:",["Sehr geehrte Damen und Herren,", "Hallo Leute,", "Liebe Firma,", "Hi, wie geht’s?"],"Thư trang trọng không biết tên: „Sehr geehrte Damen und Herren,“."],
+["B2","Chiến đấu ngữ pháp","Das Buch, ___ ich mich so gefreut habe, ist endlich da.","Giới từ + đại từ quan hệ:",["auf das", "das", "auf dem", "worüber das"],"sich freuen auf + Akkusativ → das Buch, auf das ich mich gefreut habe."],
+["B2","Phỏng vấn việc làm","Wo sehen Sie sich in fünf Jahren?","Bạn trả lời:",["Ich möchte mich fachlich weiterentwickeln und gern mehr Verantwortung übernehmen.", "Ich sehe mich in fünf Jahren im Spiegel.", "Ich möchte Verantwortung übernommen werden.", "In fünf Jahren bin ich gewesen."],"Verantwortung übernehmen = nhận trách nhiệm."],
+["B2","Chiến đấu ngữ pháp","Die Straße ist wegen Bauarbeiten ___.","Bị động trạng thái:",["gesperrt", "sperrend", "gesperrte", "zu sperren gewesen"],"Zustandspassiv: sein + Partizip II: Die Straße ist gesperrt (đang bị chặn)."],
+["B2","Chiến đấu ngữ pháp","Er tut so, ___ hätte er nichts gehört.","als + đảo ngữ:",["als", "als ob", "wie", "ob"],"„als“ + động từ đứng ngay sau = như thể: als hätte er … (= als ob er … hätte)."],
+["B2","Chiến đấu ngữ pháp","Sie verließ den Raum, ohne ein Wort ___ sagen.","ohne … zu:",["zu", "um", "dass", "zum"],"ohne … zu + Infinitiv = mà không làm gì."],
+["B2","Tranh luận","Die Digitalisierung zerstört Arbeitsplätze!","Bạn đưa ra phản biện:",["Das mag sein, allerdings entstehen dadurch auch neue Berufe.", "Das mag sein, allerdings neue Berufe entstehen dadurch.", "Das ist mir zerstört.", "Allerdings bin ich Digitalisierung."],"„allerdings“ ở vị trí 1 → động từ ngay sau: allerdings entstehen …"],
+["B2","Chiến đấu ngữ pháp","Ich bin ___ gewohnt, früh aufzustehen.","etwas gewohnt sein:",["es", "das", "dafür", "daran"],"etwas gewohnt sein: Ich bin es gewohnt, … zu … (đã quen với việc)."],
+["B2","Chiến đấu ngữ pháp","Die Prüfung ___ leider verschoben worden.","Passiv Perfekt:",["ist", "hat", "wird", "wurde"],"Passiv Perfekt: ist + Partizip II + worden."],
+["B2","Ở ngân hàng","Ich möchte einen Kredit beantragen.","Nhân viên ngân hàng đáp:",["Dafür bräuchten wir Ihre Gehaltsnachweise der letzten drei Monate.", "Dafür brauchen wir Ihre Gehalt nachweisen.", "Kredit ist beantragt worden von mir.", "Ich beantrage Sie gern."],"bräuchten (Konjunktiv II) cho lịch sự; Gehaltsnachweis = giấy xác nhận lương."],
+["B2","Chiến đấu ngữ pháp","Infolge ___ Sturms fielen viele Züge aus.","Genitiv:",["des", "dem", "der", "den"],"infolge + Genitiv: der Sturm → des Sturms."],
+["B2","Chiến đấu ngữ pháp","Er soll sehr reich ___.","sollen = nghe nói:",["sein", "gewesen", "ist", "zu sein"],"sollen + Infinitiv có thể mang nghĩa „nghe nói“: Er soll reich sein."],
+["B2","Chiến đấu ngữ pháp","Er ist nicht da. Er muss den Zug verpasst ___.","Phỏng đoán về quá khứ:",["haben", "hat", "gehabt", "sein"],"müssen + Infinitiv Perfekt: muss verpasst haben = chắc hẳn đã lỡ tàu."],
+["B2","Tranh cãi với chủ nhà","Die Miete wird ab Januar um 15 % erhöht.","Bạn phản đối:",["Eine solche Erhöhung ist meines Wissens rechtlich nicht zulässig.", "Eine solche Erhöhung ist meiner Wissen nicht zulässig.", "Ich erhöhe mich nicht.", "Januar ist mir zu teuer erhöht."],"meines Wissens = theo tôi được biết (Genitiv)."],
+["B2","Chiến đấu ngữ pháp","Statt zu arbeiten, ___ er den ganzen Tag.","Trật tự câu:",["schlief", "er schlief", "schlafen", "geschlafen"],"Cả cụm „Statt zu arbeiten“ ở vị trí 1 → động từ chia đứng vị trí 2."],
+["B2","Chiến đấu ngữ pháp","Das ist eine Frage, ___ wir später sprechen.","Giới từ + đại từ quan hệ:",["über die", "die", "worüber die", "von der über"],"sprechen über + Akkusativ; die Frage → über die."],
+["B2","Thuyết trình","Wie leiten Sie das Fazit Ihrer Präsentation ein?","Chọn câu phù hợp:",["Abschließend möchte ich die wichtigsten Punkte zusammenfassen.", "Abschließend ich möchte die Punkte zusammenfassen.", "Zum Schluss fasse ich zusammen die Punkte wichtig.", "Fazit ist abgeschlossen."],"Abschließend = để kết luận; động từ vẫn ở vị trí 2."],
+["B2","Chiến đấu ngữ pháp","Damals hätte ich gern mehr Zeit ___.","Konjunktiv II quá khứ:",["gehabt", "haben", "hatte", "gehabt hätte"],"hätte … gehabt = giá mà khi đó đã có."],
+["B2","Chiến đấu ngữ pháp","Er arbeitet als Journalist, ___ er eigentlich Arzt werden wollte.","Liên từ:",["obwohl", "trotzdem", "deshalb", "damit"],"obwohl mở mệnh đề phụ (động từ cuối); trotzdem là trạng từ, không nối mệnh đề như vậy."],
+["B2","Chiến đấu ngữ pháp","Kaum ___ er zu Hause, klingelte das Telefon.","Kaum + đảo ngữ:",["war", "ist", "hatte", "wird"],"Kaum war er zu Hause, … = vừa về đến nhà thì …"],
+["B2","Góp ý cho đồng nghiệp","Könnten Sie mir Feedback zu meinem Bericht geben?","Bạn góp ý tế nhị:",["Insgesamt ist er gelungen, nur die Einleitung könnte etwas kürzer sein.", "Insgesamt er ist gelungen, nur die Einleitung kürzer.", "Ihr Bericht ist mir gelungen.", "Feedback ist kurz geworden."],"„könnte … sein“ (Konjunktiv II) làm lời góp ý mềm mại hơn."],
+["B2","Chiến đấu ngữ pháp","Die Kinder, ___ Eltern berufstätig sind, gehen in die Ganztagsschule.","Đại từ quan hệ sở hữu số nhiều:",["deren", "dessen", "denen", "die"],"die Kinder (số nhiều) → deren Eltern."]
 ];
 const LVE={
 A1:{op:'Tom',role:'the waiter',ds:'Chào hỏi, gọi món, giới thiệu bản thân',gi:'#fbfbf8',belt:'#16130f',skin:'#ffd0a8',hair:'#c46a2b',acc:'bowler',stache:1,shoe:'#16130f'},
 A2:{op:'Mrs Taylor',role:'the teacher',ds:'Thì quá khứ, hiện tại hoàn thành, so sánh',gi:'#1f9e9a',belt:'#16130f',skin:'#ffdcc0',hair:'#6b3b1f',acc:'bun',shoe:'#c8102e',glasses:1},
-B1:{op:'Officer Grant',role:'the customs officer',ds:'Câu điều kiện, mệnh đề quan hệ, bị động',gi:'#1d2b4f',belt:'#ffcc00',skin:'#f3c29a',hair:'#d98a3d',acc:'cap',shoe:'#16130f',stern:1}
+B1:{op:'Officer Grant',role:'the customs officer',ds:'Câu điều kiện, mệnh đề quan hệ, bị động',gi:'#1d2b4f',belt:'#ffcc00',skin:'#f3c29a',hair:'#d98a3d',acc:'cap',shoe:'#16130f',stern:1},
+B2:{op:'Judge Ashford',role:'the judge',ds:'Đảo ngữ, điều kiện loại 3, văn phong trang trọng',gi:'#2a2a2e',belt:'#c8102e',skin:'#ffd6b8',hair:'#8a5a3b',acc:'wig',shoe:'#16130f',stern:1}
 };
 const QE=[
 ['A1','Gặp người mới','Hi! How are you?','Bạn đáp lại thế nào?',["I'm fine, thanks. And you?","I'm 20, thanks.","I am fine, and me?","Yes, I am."],'„How are you?“ hỏi thăm sức khỏe; đáp „I\'m fine, thanks. And you?“.'],
@@ -385,7 +418,37 @@ const QE=[
 ['B1','Chiến đấu ngữ pháp',"It's important ___ exercise regularly.",'Sau tính từ:',['to','for','that','of'],"It's + tính từ + to V: It's important to exercise."],
 ['B1','Chiến đấu ngữ pháp','The woman ___ I gave the book to is my neighbour.','Đại từ quan hệ:',['who','which','whose','what'],'Chỉ người: who (hoặc whom, that).'],
 ['B1','Xin nghỉ phép','Why do you want to take next week off?','Bạn giải thích:',["My sister's getting married, so I'd like to fly home.",'My sister marries, so I like fly home.','Because holiday is next week.','I take off, so.'],'Hiện tại tiếp diễn cho kế hoạch đã định: is getting married.'],
-['B1','Chiến đấu ngữ pháp',"You'd better ___ now, or you'll miss the train.",'had better:',['leave','to leave','leaving','left'],'had better + V nguyên mẫu = tốt hơn hết là.']
+['B1','Chiến đấu ngữ pháp',"You'd better ___ now, or you'll miss the train.",'had better:',['leave','to leave','leaving','left'],'had better + V nguyên mẫu = tốt hơn hết là.'],
+["B2","Chiến đấu ngữ pháp","If I had known, I ___ you.","Câu điều kiện loại 3:",["would have told", "would tell", "had told", "will have told"],"Điều không có thật trong quá khứ: If + had V3, would have + V3."],
+["B2","Chiến đấu ngữ pháp","She denied ___ the money.","deny + ?",["taking", "to take", "take", "to taking"],"deny + V-ing = phủ nhận đã làm gì."],
+["B2","Chiến đấu ngữ pháp","Not only ___ late, but he also forgot the tickets.","Đảo ngữ:",["was he", "he was", "he is", "did he was"],"Not only đứng đầu câu → đảo ngữ: Not only was he late …"],
+["B2","Chiến đấu ngữ pháp","He isn't here. He must ___ the train.","Phỏng đoán về quá khứ:",["have missed", "missed", "had missed", "be missed"],"must have + V3 = chắc hẳn đã …"],
+["B2","Thảo luận trong cuộc họp","I think we should cut the budget.","Bạn phản đối lịch sự:",["I'm afraid I see things differently.", "I'm afraid I disagree to you.", "I am disagree with you.", "You are disagreed."],"„I'm afraid …“ làm lời phản đối nhẹ nhàng. disagree with sb, không có „am disagree“."],
+["B2","Chiến đấu ngữ pháp","I'd rather you ___ smoke in here.","would rather + người khác:",["didn't", "don't", "won't", "not"],"would rather + chủ ngữ khác + quá khứ đơn: I'd rather you didn't …"],
+["B2","Chiến đấu ngữ pháp","The report ___ by the time the meeting starts.","Tương lai hoàn thành bị động:",["will have been finished", "will finish", "has been finished", "is finishing"],"by the time + hiện tại → will have been + V3."],
+["B2","Chiến đấu ngữ pháp","Hardly ___ arrived when it started to rain.","Đảo ngữ:",["had we", "we had", "did we", "have we"],"Hardly had + S + V3 … when … = vừa mới … thì …"],
+["B2","Viết email khiếu nại","How do you start a formal email to a company?","Bạn không biết tên người nhận:",["Dear Sir or Madam,", "Hey guys,", "Dear Company,", "Hi there, what's up?"],"Thư trang trọng không biết tên: „Dear Sir or Madam,“ (kết bằng „Yours faithfully“)."],
+["B2","Chiến đấu ngữ pháp","It's no use ___ about it now.","Cấu trúc cố định:",["complaining", "to complain", "complain", "complained"],"It's no use + V-ing = làm … cũng vô ích."],
+["B2","Phỏng vấn việc làm","Where do you see yourself in five years?","Bạn trả lời:",["I'd like to have taken on more responsibility within the team.", "I see myself in the mirror.", "I would like be responsible taken.", "In five years I have been."],"take on responsibility = nhận thêm trách nhiệm."],
+["B2","Chiến đấu ngữ pháp","The doctor suggested that he ___ more exercise.","suggest that:",["take", "takes to", "to take", "taking to"],"suggest that + S + (should) + V nguyên mẫu: that he (should) take."],
+["B2","Chiến đấu ngữ pháp","Had I known, I ___ have come.","Đảo ngữ câu điều kiện:",["wouldn't", "won't", "didn't", "hadn't"],"Had I known = If I had known → mệnh đề sau: would(n't) have + V3."],
+["B2","Chiến đấu ngữ pháp","She left the room without ___ a word.","Sau giới từ:",["saying", "to say", "say", "said"],"Sau giới từ (without) dùng V-ing."],
+["B2","Tranh luận","Technology is destroying jobs!","Bạn đưa ra phản biện:",["That may be true; however, it is also creating new ones.", "That may be true; however, it creates also new ones jobs.", "Technology is destroyed by me.", "However, I am technology."],"however = tuy nhiên; „ones“ thay cho jobs để khỏi lặp."],
+["B2","Chiến đấu ngữ pháp","I'd like to apologise ___ the delay.","Giới từ:",["for", "about", "of", "to"],"apologise for sth; apologise to sb."],
+["B2","Chiến đấu ngữ pháp","The exam ___ postponed.","Hiện tại hoàn thành bị động:",["has been", "has", "is being been", "have been"],"has/have been + V3."],
+["B2","Ở ngân hàng","I'd like to apply for a loan.","Nhân viên ngân hàng đáp:",["In that case, we'd need your last three payslips.", "In that case, we need your pay slip three last.", "Loan is applied by me.", "I apply you for a loan."],"payslip = phiếu lương; we'd need … cho lịch sự."],
+["B2","Chiến đấu ngữ pháp","Owing ___ the storm, many trains were cancelled.","Giới từ chỉ nguyên nhân:",["to", "of", "for", "by"],"owing to = due to = bởi vì."],
+["B2","Chiến đấu ngữ pháp","He is said ___ very rich.","Bị động tường thuật:",["to be", "being", "be", "that he is"],"S + is said + to V = người ta nói rằng …"],
+["B2","Chiến đấu ngữ pháp","You ___ have told me earlier! Now it's too late.","Trách móc chuyện đã qua:",["should", "must", "would", "can"],"should have + V3 = lẽ ra nên … (mà đã không làm)."],
+["B2","Tranh cãi với chủ nhà","Your rent is going up by 15% from January.","Bạn phản đối:",["As far as I know, an increase like that isn't legally allowed.", "As far I know, increase like that isn't legal allowed.", "I don't increase myself.", "January is too expensive increased."],"As far as I know = theo tôi được biết; legally (trạng từ) bổ nghĩa cho allowed."],
+["B2","Chiến đấu ngữ pháp","Instead of ___, he slept all day.","Sau giới từ:",["working", "to work", "work", "worked"],"instead of + V-ing."],
+["B2","Chiến đấu ngữ pháp","That's a question ___ we'll talk later.","Giới từ + đại từ quan hệ:",["about which", "which", "about that", "what about"],"talk about sth → a question about which … (giới từ không đứng trước that)."],
+["B2","Thuyết trình","How do you start the conclusion of your presentation?","Chọn câu phù hợp:",["To sum up, I'd like to go over the key points.", "To sum up, I like go over key points.", "Sum up is the key points.", "Finally summary, points key."],"To sum up = tóm lại; go over = điểm lại."],
+["B2","Chiến đấu ngữ pháp","I wish I ___ harder at school.","Hối tiếc về quá khứ:",["had studied", "studied", "would study", "have studied"],"wish + had V3 = ước gì đã …"],
+["B2","Chiến đấu ngữ pháp","He works as a journalist, ___ he originally wanted to be a doctor.","Liên từ:",["although", "despite", "however", "therefore"],"although + mệnh đề; despite + danh từ; however đứng sau dấu chấm phẩy."],
+["B2","Chiến đấu ngữ pháp","No sooner ___ home than the phone rang.","Đảo ngữ:",["had he got", "he had got", "did he got", "he got"],"No sooner had + S + V3 … than … = vừa … thì …"],
+["B2","Góp ý cho đồng nghiệp","Could you give me some feedback on my report?","Bạn góp ý tế nhị:",["Overall it's really good; the introduction could perhaps be a little shorter.", "Overall it good, introduction shorter.", "Your report is succeeded.", "Feedback has become short."],"„could perhaps be …“ làm lời góp ý mềm mại hơn."],
+["B2","Chiến đấu ngữ pháp","The children, ___ parents both work, go to an after-school club.","Đại từ quan hệ sở hữu:",["whose", "who", "whom", "which"],"whose + danh từ = mà … của họ."]
 ];
 const TX={
 de:{title:'Deutsch Duell',lang:'tiếng Đức',says:'sagt',ph:['Wumm!','Zack!','Bumm!','Peng!','Krach!'],eh:['Autsch!','Aua!','Falsch!'],ok:['Richtig! Trúng đòn!','Sehr gut! Đòn đẹp!','Genau! Đánh tiếp!'],end:['K.O.! Sieg!','K.O. … Verloren','Unentschieden','Sieg nach Punkten!','Niederlage nach Punkten'],perfect:'Ausgezeichnet!'},
@@ -411,6 +474,8 @@ function fighter(c){
       <path d="M100 48 h18 q4 8 -6 9 h-14z" fill="${K}"/><circle cx="62" cy="30" r="5" fill="#ffcc00" ${O}/>`,
     bun:`<circle cx="34" cy="26" r="15" fill="${c.hair}" ${O}/><path d="M20 70 q-4 -46 42 -48 q42 2 44 40 q-16 -18 -40 -16 q-24 0 -46 24z" fill="${c.hair}" ${O}/>
       <path d="M40 30 q20 -8 38 -2" stroke="#fff" stroke-width="3" opacity=".5" fill="none" stroke-linecap="round"/>`,
+    mortar:`<path d="M24 64 q2 -30 40 -32 q36 0 44 32 q-20 -10 -42 -10 q-22 0 -42 10z" fill="${c.hair}" ${O}/><path d="M38 42 v-12 h52 v12 q-26 8 -52 0z" fill="#16130f"/><path d="M64 8 L114 24 L64 40 L14 24z" fill="#2a2a2e" ${O}/><path d="M104 27 v22" stroke="#ffcc00" stroke-width="3"/><circle cx="104" cy="52" r="5" fill="#ffcc00" stroke="#16130f" stroke-width="2"/>`,
+    wig:`<g fill="#f4f1ea" ${O}><circle cx="22" cy="100" r="11"/><circle cx="18" cy="78" r="12"/><circle cx="24" cy="54" r="13"/><circle cx="42" cy="34" r="14"/><circle cx="64" cy="26" r="15"/><circle cx="87" cy="32" r="14"/><circle cx="104" cy="50" r="11"/></g><path d="M50 24 q8 -5 16 -2" stroke="#c9c2b2" stroke-width="3" fill="none" stroke-linecap="round"/>`,
     bowler:`<path d="M24 66 q2 -30 40 -32 q36 0 44 32 q-20 -10 -42 -10 q-22 0 -42 10z" fill="${c.hair}" ${O}/><path d="M36 42 q0 -32 28 -32 q28 0 28 32z" fill="#16130f"/><rect x="36" y="34" width="56" height="7" fill="#8a1c1c"/><ellipse cx="64" cy="43" rx="44" ry="7" fill="#16130f"/><path d="M48 22 q8 -6 18 -4" stroke="#fff" stroke-width="3" opacity=".35" fill="none" stroke-linecap="round"/>`,
     pony:`<path d="M24 66 q-18 22 -14 52 q8 -6 12 -2 q2 -26 10 -40z" fill="${c.hair}" ${O}/><path d="M20 66 q0 -46 44 -46 q40 2 42 40 q-14 -12 -26 -8 q-6 -10 -16 -8 q-4 10 -20 10 q-12 4 -24 12z" fill="${c.hair}" ${O}/>
       <path d="M16 54 l-14 -10 l2 22z M16 54 l12 -16 l4 20z" fill="#ff5c8a" ${O}/><circle cx="18" cy="56" r="6" fill="#ff5c8a" ${O}/><path d="M44 30 q16 -8 34 -4" stroke="#fff" stroke-width="3" opacity=".45" fill="none" stroke-linecap="round"/>`,
