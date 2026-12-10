@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <title>Deutsch &amp; English Duel</title>
-<meta name="claude:search" content="Game đối kháng học tiếng Đức và tiếng Anh: hai võ sĩ hoạt hình đầu to đấu nhau trên phố Berlin hoặc London. Đối thủ nói một câu trong một tình huống, người chơi chọn A, B, C hoặc D trong 8 hoặc 5 giây; đúng thì tung đòn, sai thì bị đánh mất máu. Chọn một trong bốn nhân vật, ba cấp độ A1, A2, B1 với 30 câu mỗi cấp, mỗi hiệp 5 đến 10 câu, có combo và giải thích ngữ pháp. Giống quiz kết hợp game đánh nhau arcade.">
+<meta name="claude:search" content="Game đối kháng học tiếng Đức và tiếng Anh: hai võ sĩ hoạt hình đầu to đấu nhau trên phố Berlin hoặc London. Đối thủ nói một câu trong một tình huống, người chơi chọn A, B, C hoặc D trong 8 hoặc 5 giây; đúng thì tung đòn, sai thì bị đánh mất máu. Chọn một trong bốn nhân vật, ba cấp độ A1, A2, B1 với 30 câu mỗi cấp, mỗi hiệp 10, 15 hoặc 20 câu, có combo và giải thích ngữ pháp. Giống quiz kết hợp game đánh nhau arcade.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -460,8 +460,8 @@ let HERO=store.get('dd-hero','minh');if(!HEROES[HERO])HERO='minh';
 function setHero(){const h=HEROES[HERO];$('pf').innerHTML=fighter(h);$('pn').textContent=h.nm}
 setHero();
 
-let S={lv:'A1',phase:'menu'},timer=null,actx=null,TL=store.get('dd-tl',8)===5?5:8;
-const bk=()=>LANG+'-'+S.lv+'-'+TL+'s';
+let S={lv:'A1',phase:'menu'},timer=null,actx=null,TL=store.get('dd-tl',8)===5?5:8,NQ=[10,15,20].includes(store.get('dd-nq',10))?store.get('dd-nq',10):10;
+const bk=()=>LANG+'-'+S.lv+'-'+TL+'s-'+NQ+'q';
 LANG=store.get('dd-lang','de')==='en'?'en':'de';
 function setLang(){LV=LANG==='en'?LVE:LVD;Q=LANG==='en'?QE:QD;$('berlin').style.display=LANG==='en'?'none':'';$('london').style.display=LANG==='en'?'':'none'}
 setLang();
@@ -484,25 +484,27 @@ function resetFx(){for(const id of['pf','ef']){$(id).className='fx idle'}}
 function menu(){
   stopT();S={lv:S.lv||'A1',phase:'menu'};S.php=100;S.ehp=100;hp();setOpp();resetFx();$('clock').textContent=TL;$('clock').classList.remove('warn');
   $('pw').innerHTML=`<h1>${TX[LANG].title}</h1>
-  <p class="lead">Đối thủ tấn công bằng một câu ${TX[LANG].lang}. Chọn đáp án đúng để tung đòn, chọn sai hoặc hết giờ thì bị đánh. Mỗi hiệp 5–10 câu. Phải trả lời thật nhanh!</p>
+  <p class="lead">Đối thủ tấn công bằng một câu ${TX[LANG].lang}. Chọn đáp án đúng để tung đòn, chọn sai hoặc hết giờ thì bị đánh. Mỗi hiệp ${NQ} câu, mỗi đòn mất ${Math.ceil(100/NQ)}% máu: sai cả ${NQ} câu mới bị hạ gục. Phải trả lời thật nhanh!</p>
   <div class="spd" role="group" aria-label="Ngôn ngữ"><span>Ngôn ngữ:</span>${[['de','Tiếng Đức'],['en','Tiếng Anh']].map(([k,t])=>`<button id="lang-${k}" data-lang="${k}" aria-pressed="${k===LANG}">${t}</button>`).join('')}</div>
   <div class="heroes" role="group" aria-label="Chọn nhân vật">${Object.entries(HEROES).map(([k,h])=>`<button id="h-${k}" data-h="${k}" aria-pressed="${k===HERO}" aria-label="${esc(h.nm)}"><span class="av">${fighter(h)}</span><span><b>${esc(h.nm)}</b><small>${esc(h.tag)}</small></span></button>`).join('')}</div>
+  <div class="spd" role="group" aria-label="Số câu mỗi hiệp"><span>Số câu mỗi hiệp:</span>${[10,15,20].map(n=>`<button id="nq-${n}" data-nq="${n}" aria-pressed="${n===NQ}">${n} câu</button>`).join('')}</div>
   <div class="spd" role="group" aria-label="Thời gian mỗi câu"><span>Thời gian mỗi câu:</span>${[8,5].map(t=>`<button id="tl-${t}" data-tl="${t}" aria-pressed="${t===TL}">${t} giây${t===5?' · khó':''}</button>`).join('')}</div>
-  <div class="lv" role="group" aria-label="Chọn cấp độ">${Object.entries(LV).map(([k,o])=>`<button id="lv-${k}" data-lv="${k}" aria-pressed="${k===S.lv}"><span class="big">${k}</span><span class="op">${esc(o.op)}, ${esc(o.role)}</span><span class="ds">${esc(o.ds)}</span><span class="ds">${best[LANG+'-'+k+'-'+TL+'s']!=null?'Kỷ lục ('+TL+' giây): '+best[LANG+'-'+k+'-'+TL+'s']+' điểm':'Chưa đấu'}</span></button>`).join('')}</div>
+  <div class="lv" role="group" aria-label="Chọn cấp độ">${Object.entries(LV).map(([k,o])=>`<button id="lv-${k}" data-lv="${k}" aria-pressed="${k===S.lv}"><span class="big">${k}</span><span class="op">${esc(o.op)}, ${esc(o.role)}</span><span class="ds">${esc(o.ds)}</span><span class="ds">${best[LANG+'-'+k+'-'+TL+'s-'+NQ+'q']!=null?'Kỷ lục ('+NQ+' câu, '+TL+' giây): '+best[LANG+'-'+k+'-'+TL+'s-'+NQ+'q']+' điểm':'Chưa đấu'}</span></button>`).join('')}</div>
   <div class="row"><button class="btn" id="go">Vào trận ▶</button><span class="note">Phím tắt: A–D hoặc 1–4 để chọn, Enter để đi tiếp.</span></div>`;
   $('pw').querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{S.lv=b.dataset.lv;menu()});
   $('go').onclick=start;
   $('pw').querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;store.set('dd-lang',LANG);setLang();menu()});
   $('pw').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{HERO=b.dataset.h;store.set('dd-hero',HERO);setHero();menu()});
+  $('pw').querySelectorAll('[data-nq]').forEach(b=>b.onclick=()=>{NQ=+b.dataset.nq;store.set('dd-nq',NQ);menu()});
   $('pw').querySelectorAll('[data-tl]').forEach(b=>b.onclick=()=>{TL=+b.dataset.tl;store.set('dd-tl',TL);menu()});
 }
 
 function start(){
   const pool=Q.map((q,i)=>i).filter(i=>Q[i][0]===S.lv);
-  const n=5+(Math.random()*6|0);
+  const n=Math.min(NQ,pool.length);
   const seen=store.get('dd-seen',{}),sk=LANG+S.lv;let sn=(seen[sk]||[]).filter(i=>pool.includes(i));if(pool.length-sn.length<n)sn=[];const pick=shuf(pool.filter(i=>!sn.includes(i))).concat(shuf(sn)).slice(0,n);seen[sk]=sn.concat(pick);store.set('dd-seen',seen);
   S={lv:S.lv,phase:'q',qs:pick.map(i=>({i,o:shuf([0,1,2,3])})),k:0,php:100,ehp:100,streak:0,res:[],score:0};
-  S.pd=Math.ceil(100/Math.ceil(n*.8));S.ed=25;
+  S.pd=S.ed=Math.ceil(100/n);
   setOpp();resetFx();hp();ask();
 }
 
@@ -594,8 +596,8 @@ document.addEventListener('keydown',e=>{
   else if(S.phase==='fb'&&k==='enter'){e.preventDefault();next()}
 });
 
-window.claude?.hot?.snapshot?.(()=>({lv:S.lv,tl:TL,hero:HERO,lang:LANG}));
-const boot=d=>{if(d&&(d.lang==='de'||d.lang==='en')){LANG=d.lang;setLang()}if(d&&LV[d.lv])S.lv=d.lv;if(d&&(d.tl===5||d.tl===8))TL=d.tl;if(d&&HEROES[d.hero]){HERO=d.hero;setHero()}menu()};
+window.claude?.hot?.snapshot?.(()=>({lv:S.lv,tl:TL,nq:NQ,hero:HERO,lang:LANG}));
+const boot=d=>{if(d&&(d.lang==='de'||d.lang==='en')){LANG=d.lang;setLang()}if(d&&LV[d.lv])S.lv=d.lv;if(d&&(d.tl===5||d.tl===8))TL=d.tl;if(d&&[10,15,20].includes(d.nq))NQ=d.nq;if(d&&HEROES[d.hero]){HERO=d.hero;setHero()}menu()};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 </script>
