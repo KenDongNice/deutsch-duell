@@ -538,7 +538,19 @@ function setLang(){LV=LANG==='en'?LVE:LVD;Q=LANG==='en'?QE:QD;$('berlin').style.
 setLang();
 const best=store.get('dd-best',{});
 
-function beep(f,d,type){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.type=type||'square';o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(Math.max(40,f/3),actx.currentTime+d);g.gain.value=.06;g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+d)}catch(e){}}
+let SND=store.get('dd-snd',true)!==false,NB=null;
+function ac(){if(!SND)return null;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();if(!NB){NB=actx.createBuffer(1,actx.sampleRate*.6,actx.sampleRate);const d=NB.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=Math.random()*2-1}return actx}catch(e){return null}}
+function tone(a,type,f1,f2,dur,vol,at){const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+(at||0);o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.02)}
+function noise(a,f1,f2,dur,vol,at,q){const n=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain(),t=a.currentTime+(at||0);n.buffer=NB;fl.type='lowpass';fl.Q.value=q||1;fl.frequency.setValueAtTime(f1,t);fl.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);n.connect(fl).connect(g).connect(a.destination);n.start(t);n.stop(t+dur+.02)}
+const SFX={
+  punch(combo){const a=ac();if(!a)return;tone(a,'sine',170,42,.22,.9);noise(a,3200,300,.14,.55);tone(a,'square',900,160,.035,.12);if(combo){tone(a,'sine',140,40,.2,.7,.07);noise(a,4000,500,.1,.4,.07);tone(a,'triangle',1100,1900,.18,.12,.05)}},
+  hurt(){const a=ac();if(!a)return;tone(a,'sine',120,35,.28,.9);noise(a,1400,200,.18,.5);tone(a,'sawtooth',330,110,.3,.08,.06)},
+  ding(){const a=ac();if(!a)return;tone(a,'sine',988,980,.12,.18);tone(a,'sine',1319,1310,.22,.16,.08)},
+  buzz(){const a=ac();if(!a)return;tone(a,'square',180,150,.22,.07)},
+  tick(){const a=ac();if(!a)return;tone(a,'sine',880,870,.05,.08)},
+  ko(win){const a=ac();if(!a)return;noise(a,2500,80,.7,.6);tone(a,'sine',90,28,.7,1);(win?[523,659,784,1047]:[392,330,262,196]).forEach((f,k)=>tone(a,'triangle',f,f*.99,.22,.16,.5+k*.15))},
+  end(win){const a=ac();if(!a)return;(win?[523,659,784,1047]:[392,330,262]).forEach((f,k)=>tone(a,'triangle',f,f*.99,.25,.15,k*.14))}
+};
 
 function setOpp(){
   const o=LV[S.lv];
@@ -560,13 +572,15 @@ function menu(){
   <div class="spd" role="group" aria-label="Ngôn ngữ"><span>Ngôn ngữ:</span>${[['de','Tiếng Đức'],['en','Tiếng Anh']].map(([k,t])=>`<button id="lang-${k}" data-lang="${k}" aria-pressed="${k===LANG}">${t}</button>`).join('')}</div>
   <div class="heroes" role="group" aria-label="Chọn nhân vật">${Object.entries(HEROES).map(([k,h])=>`<button id="h-${k}" data-h="${k}" aria-pressed="${k===HERO}" aria-label="${esc(h.nm)}"><span class="av">${fighter(h)}</span><span><b>${esc(h.nm)}</b><small>${esc(h.tag)}</small></span></button>`).join('')}</div>
   <div class="spd" role="group" aria-label="Số câu mỗi hiệp"><span>Số câu mỗi hiệp:</span>${[10,15,20].map(n=>`<button id="nq-${n}" data-nq="${n}" aria-pressed="${n===NQ}">${n} câu</button>`).join('')}</div>
+  <div class="spd" role="group" aria-label="Âm thanh"><span>Âm thanh:</span><button id="snd-on" data-snd="1" aria-pressed="${SND}">Bật</button><button id="snd-off" data-snd="0" aria-pressed="${!SND}">Tắt</button></div>
   <div class="spd" role="group" aria-label="Thời gian mỗi câu"><span>Thời gian mỗi câu:</span>${[8,5].map(t=>`<button id="tl-${t}" data-tl="${t}" aria-pressed="${t===TL}">${t} giây${t===5?' · khó':''}</button>`).join('')}</div>
   <div class="lv" role="group" aria-label="Chọn cấp độ">${Object.entries(LV).map(([k,o])=>`<button id="lv-${k}" data-lv="${k}" aria-pressed="${k===S.lv}"><span class="big">${k}</span><span class="op">${esc(o.op)}, ${esc(o.role)}</span><span class="ds">${esc(o.ds)}</span><span class="ds">${best[LANG+'-'+k+'-'+TL+'s-'+NQ+'q']!=null?'Kỷ lục ('+NQ+' câu, '+TL+' giây): '+best[LANG+'-'+k+'-'+TL+'s-'+NQ+'q']+' điểm':'Chưa đấu'}</span></button>`).join('')}</div>
-  <div class="row"><button class="btn" id="go">Vào trận ▶</button><span class="note">Trên máy tính: bấm A S D F hoặc 1 2 3 4 để chọn đáp án A B C D, tự sang câu tiếp. Enter để vào trận.</span></div>`;
+  <div class="row"><button class="btn" id="go">Vào trận ▶</button><span class="note">Trên máy tính: bấm A S D F hoặc 1 2 3 4 để chọn đáp án A B C D, tự sang câu tiếp. Enter để vào trận, M để bật/tắt âm thanh.</span></div>`;
   $('pw').querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{S.lv=b.dataset.lv;menu()});
   $('go').onclick=start;
   $('pw').querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;store.set('dd-lang',LANG);setLang();menu()});
   $('pw').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{HERO=b.dataset.h;store.set('dd-hero',HERO);setHero();menu()});
+  $('pw').querySelectorAll('[data-snd]').forEach(b=>b.onclick=()=>{SND=b.dataset.snd==='1';store.set('dd-snd',SND);if(SND)SFX.punch();menu()});
   $('pw').querySelectorAll('[data-nq]').forEach(b=>b.onclick=()=>{NQ=+b.dataset.nq;store.set('dd-nq',NQ);menu()});
   $('pw').querySelectorAll('[data-tl]').forEach(b=>b.onclick=()=>{TL=+b.dataset.tl;store.set('dd-tl',TL);menu()});
 }
@@ -596,7 +610,7 @@ function ask(){
 
 function startT(){
   stopT();const c=$('clock');c.textContent=S.t;c.classList.remove('warn');
-  timer=setInterval(()=>{S.t--;c.textContent=Math.max(0,S.t);c.classList.toggle('warn',S.t<=3);if(S.t<=3&&S.t>0)beep(880,.05,'sine');if(S.t<=0)answer(-1)},1000);
+  timer=setInterval(()=>{S.t--;c.textContent=Math.max(0,S.t);c.classList.toggle('warn',S.t<=3);if(S.t<=3&&S.t>0)SFX.tick();if(S.t<=0)answer(-1)},1000);
 }
 function stopT(){clearInterval(timer);timer=null}
 
@@ -609,7 +623,7 @@ function pow(target,txt,sub){
 function anim(att,def,txt,sub){
   const a=$(att),d=$(def);a.classList.remove('idle','atk');d.classList.remove('hit');void a.offsetWidth;
   a.classList.add('atk');d.classList.add('hit');
-  setTimeout(()=>{pow(def,txt,sub);beep(att==='pf'?220:140,.25)},220);
+  setTimeout(()=>{pow(def,txt,sub);if(att==='pf')SFX.punch(S.streak>=2);else SFX.hurt();if(S.ehp<=0||S.php<=0)setTimeout(()=>SFX.ko(S.ehp<=0),300)},220);
   setTimeout(()=>{a.classList.remove('atk');d.classList.remove('hit');if(S.php>0)$('pf').classList.add('idle');if(S.ehp>0)$('ef').classList.add('idle')},700);
 }
 
@@ -620,13 +634,13 @@ function answer(j,kb){
   $('pw').querySelectorAll('[data-j]').forEach(b=>{const x=+b.dataset.j;b.disabled=true;b.classList.add(x===right?'ok':x===j?'bad':'dim')});
   let head;
   if(ok){
-    S.streak++;const bonus=S.streak>=3?6:S.streak===2?3:0,dmg=S.pd+bonus;
+    SFX.ding();S.streak++;const bonus=S.streak>=3?6:S.streak===2?3:0,dmg=S.pd+bonus;
     S.ehp-=dmg;S.score+=100+bonus*10+Math.round(S.t*100/TL);
     anim('pf','ef',TX[LANG].ph[Math.random()*5|0],'-'+dmg);
     if(S.streak>=2){const c=document.createElement('div');c.className='combo';c.textContent='Combo x'+S.streak;$('stage').appendChild(c);setTimeout(()=>c.remove(),1150)}
     head=TX[LANG].ok[Math.random()*3|0];
   }else{
-    S.streak=0;S.php-=S.ed;
+    SFX.buzz();S.streak=0;S.php-=S.ed;
     anim('ef','pf',TX[LANG].eh[Math.random()*3|0],'-'+S.ed);
     head=j<0?'Hết giờ! Bị đánh trúng.':'Sai rồi! Bị phản đòn.';
   }
@@ -661,12 +675,13 @@ function end(){
   <div class="row"><button class="btn" id="again">Đấu lại ${esc(S.lv)}</button>${win&&nextLv?`<button class="btn" id="up">Lên ${nextLv}: ${esc(LV[nextLv].op)} ▶</button>`:''}<button class="btn ghost" id="home">Chọn cấp độ</button></div></div>`;
   $('again').onclick=start;$('home').onclick=menu;
   if($('up'))$('up').onclick=()=>{S.lv=nextLv;start()};
-  beep(win?660:110,.6,'triangle');
+  if(S.ehp>0&&S.php>0)SFX.end(win);
 }
 
 document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
   const k=e.key.toLowerCase();
+  if(k==='m'){SND=!SND;store.set('dd-snd',SND);if(S.phase==='menu')menu();return}
   if(S.phase==='q'){let i=KEYS.indexOf(k);if(i<0)i='1234'.indexOf(k);if(i<0&&e.code&&/^Numpad[1-4]$/.test(e.code))i=+e.code.slice(6)-1;if(i>=0){e.preventDefault();answer(i,true)}}
   else if(S.phase==='fb'&&(k==='enter'||k===' ')){e.preventDefault();next()}
   else if(S.phase==='menu'&&k==='enter'&&!(e.target.closest&&e.target.closest('button'))){e.preventDefault();KB=true;start()}
