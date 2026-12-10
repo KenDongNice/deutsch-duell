@@ -40,6 +40,23 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .bar b{position:absolute;top:0;bottom:0;left:0;background:#ff5a4a;transition:width 1.1s ease .35s}
 .side.r .bar i,.side.r .bar b{left:auto;right:0}
 .bar i.low{background:linear-gradient(#ff8a7a,#e8382a)}
+.mid{display:grid;justify-items:center;gap:6px}
+.gear{width:40px;height:40px;border-radius:50%;background:var(--paper);border:3px solid var(--ink);display:grid;place-items:center;padding:0;color:var(--ink);box-shadow:0 3px 0 var(--ink)}
+.gear svg{width:24px;height:24px}
+.gear:hover svg{transform:rotate(30deg);transition:transform .2s}
+dialog{border:4px solid var(--ink);border-radius:16px;background:var(--paper);color:var(--ink);padding:20px 22px 22px;width:min(420px,calc(100% - 32px));box-shadow:8px 8px 0 var(--red2)}
+dialog::backdrop{background:rgba(22,19,15,.88)}
+dialog h2{font:800 30px/1.05 "Baloo 2",sans-serif;margin:0 0 10px}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid #e3dccd}
+.opt b{display:block;font-size:17px}
+.opt small{display:block;font-size:14px;color:var(--mut);line-height:1.35}
+.sw{flex:none;width:62px;height:36px;border-radius:999px;border:3px solid var(--ink);background:#cfc6b4;position:relative;padding:0}
+.sw i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid var(--ink);transition:left .15s}
+.sw[aria-checked=true]{background:var(--gold)}
+.sw[aria-checked=true] i{left:29px}
+.sw:disabled{opacity:.45;cursor:not-allowed}
+.paused{font-size:14px;color:var(--mut);margin:12px 0 0}
+#setClose{margin-top:16px;width:100%}
 .clock{width:58px;height:58px;border-radius:50%;background:var(--paper);border:4px solid var(--ink);display:grid;place-items:center;font:800 26px/1 "Baloo 2",sans-serif;font-variant-numeric:tabular-nums}
 .clock.warn{background:var(--gold)}
 .sub{display:inline-block;font:600 13px/1.2 "Be Vietnam Pro",sans-serif;color:var(--ink);background:#fffdf6d9;border-radius:4px;padding:2px 6px;margin-top:4px;white-space:nowrap}
@@ -190,7 +207,7 @@ h1{font:800 clamp(32px,5vw,48px)/1.05 "Baloo 2",sans-serif;color:#fff;margin:0;l
 </svg>
 <div class="hud">
 <div class="side l"><div class="nm" id="pn">Minh</div><div class="bar"><b id="pb"></b><i id="ph"></i></div><div class="sub" id="ps">Học viên</div></div>
-<div class="clock" id="clock" aria-label="Thời gian">8</div>
+<div class="mid"><div class="clock" id="clock" aria-label="Thời gian">8</div><button class="gear" id="gear" aria-label="Cài đặt" title="Cài đặt"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><rect x="10.2" y="1.5" width="3.6" height="5" rx="1"/><rect x="10.2" y="17.5" width="3.6" height="5" rx="1"/><rect x="1.5" y="10.2" width="5" height="3.6" rx="1"/><rect x="17.5" y="10.2" width="5" height="3.6" rx="1"/><g transform="rotate(45 12 12)"><rect x="10.2" y="1.5" width="3.6" height="5" rx="1"/><rect x="10.2" y="17.5" width="3.6" height="5" rx="1"/><rect x="1.5" y="10.2" width="5" height="3.6" rx="1"/><rect x="17.5" y="10.2" width="5" height="3.6" rx="1"/></g><circle cx="12" cy="12" r="7"/></g><circle cx="12" cy="12" r="3" fill="#fffdf6"/></svg></button></div>
 <div class="side r"><div class="nm" id="en">Bruno</div><div class="bar"><b id="eb"></b><i id="eh"></i></div><div class="sub" id="es">der Bäcker · A1</div></div>
 </div>
 <div class="fx idle" id="pf"></div>
@@ -198,6 +215,13 @@ h1{font:800 clamp(32px,5vw,48px)/1.05 "Baloo 2",sans-serif;color:#fff;margin:0;l
 </section>
 <main id="panel"><div class="wrap" id="pw"></div></main>
 </div>
+<dialog id="set" aria-labelledby="setT">
+<h2 id="setT">Cài đặt</h2>
+<div class="opt"><div><b>Âm thanh</b><small>Tiếng đấm, ding, nhạc K.O. Phím tắt trên máy tính: M</small></div><button class="sw" id="o-snd" role="switch" aria-checked="true" aria-label="Âm thanh"><i></i></button></div>
+<div class="opt"><div><b>Rung</b><small id="vibNote">Điện thoại rung khi tung đòn và khi bị đánh</small></div><button class="sw" id="o-vib" role="switch" aria-checked="true" aria-label="Rung"><i></i></button></div>
+<p class="paused" id="paused" hidden>Trận đấu đang tạm dừng, đồng hồ sẽ chạy tiếp khi đóng cài đặt.</p>
+<button class="btn" id="setClose">Xong</button>
+</dialog>
 <script>
 {
 const LVD={
@@ -538,7 +562,16 @@ function setLang(){LV=LANG==='en'?LVE:LVD;Q=LANG==='en'?QE:QD;$('berlin').style.
 setLang();
 const best=store.get('dd-best',{});
 
-let SND=store.get('dd-snd',true)!==false,NB=null;
+let SND=store.get('dd-snd',true)!==false,VIB=store.get('dd-vib',true)!==false,NB=null,setWasQ=false;
+const CANVIB=typeof navigator.vibrate==='function';
+function vib(pat){if(VIB&&CANVIB){try{navigator.vibrate(pat)}catch(e){}}}
+function syncSet(){$('o-snd').setAttribute('aria-checked',SND);$('o-vib').setAttribute('aria-checked',VIB&&CANVIB);$('o-vib').disabled=!CANVIB;if(!CANVIB)$('vibNote').textContent='Trình duyệt hoặc máy này không hỗ trợ rung (iPhone chưa hỗ trợ).'}
+function openSet(){setWasQ=S.phase==='q';if(setWasQ)stopT();clearTimeout(autoT);$('paused').hidden=!(setWasQ||S.phase==='fb');syncSet();try{$('set').showModal()}catch(e){$('set').setAttribute('open','')}}
+$('gear').onclick=openSet;
+$('setClose').onclick=()=>$('set').close();
+$('set').addEventListener('close',()=>{if(setWasQ&&S.phase==='q')startT();setWasQ=false;$('gear').focus({preventScroll:true})});
+$('o-snd').onclick=()=>{SND=!SND;store.set('dd-snd',SND);syncSet();if(SND)SFX.ding()};
+$('o-vib').onclick=()=>{VIB=!VIB;store.set('dd-vib',VIB);syncSet();vib(60)};
 function ac(){if(!SND)return null;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();if(!NB){NB=actx.createBuffer(1,actx.sampleRate*.6,actx.sampleRate);const d=NB.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=Math.random()*2-1}return actx}catch(e){return null}}
 function tone(a,type,f1,f2,dur,vol,at){const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+(at||0);o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.02)}
 function noise(a,f1,f2,dur,vol,at,q){const n=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain(),t=a.currentTime+(at||0);n.buffer=NB;fl.type='lowpass';fl.Q.value=q||1;fl.frequency.setValueAtTime(f1,t);fl.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);n.connect(fl).connect(g).connect(a.destination);n.start(t);n.stop(t+dur+.02)}
@@ -572,7 +605,6 @@ function menu(){
   <div class="spd" role="group" aria-label="Ngôn ngữ"><span>Ngôn ngữ:</span>${[['de','Tiếng Đức'],['en','Tiếng Anh']].map(([k,t])=>`<button id="lang-${k}" data-lang="${k}" aria-pressed="${k===LANG}">${t}</button>`).join('')}</div>
   <div class="heroes" role="group" aria-label="Chọn nhân vật">${Object.entries(HEROES).map(([k,h])=>`<button id="h-${k}" data-h="${k}" aria-pressed="${k===HERO}" aria-label="${esc(h.nm)}"><span class="av">${fighter(h)}</span><span><b>${esc(h.nm)}</b><small>${esc(h.tag)}</small></span></button>`).join('')}</div>
   <div class="spd" role="group" aria-label="Số câu mỗi hiệp"><span>Số câu mỗi hiệp:</span>${[10,15,20].map(n=>`<button id="nq-${n}" data-nq="${n}" aria-pressed="${n===NQ}">${n} câu</button>`).join('')}</div>
-  <div class="spd" role="group" aria-label="Âm thanh"><span>Âm thanh:</span><button id="snd-on" data-snd="1" aria-pressed="${SND}">Bật</button><button id="snd-off" data-snd="0" aria-pressed="${!SND}">Tắt</button></div>
   <div class="spd" role="group" aria-label="Thời gian mỗi câu"><span>Thời gian mỗi câu:</span>${[8,5].map(t=>`<button id="tl-${t}" data-tl="${t}" aria-pressed="${t===TL}">${t} giây${t===5?' · khó':''}</button>`).join('')}</div>
   <div class="lv" role="group" aria-label="Chọn cấp độ">${Object.entries(LV).map(([k,o])=>`<button id="lv-${k}" data-lv="${k}" aria-pressed="${k===S.lv}"><span class="big">${k}</span><span class="op">${esc(o.op)}, ${esc(o.role)}</span><span class="ds">${esc(o.ds)}</span><span class="ds">${best[LANG+'-'+k+'-'+TL+'s-'+NQ+'q']!=null?'Kỷ lục ('+NQ+' câu, '+TL+' giây): '+best[LANG+'-'+k+'-'+TL+'s-'+NQ+'q']+' điểm':'Chưa đấu'}</span></button>`).join('')}</div>
   <div class="row"><button class="btn" id="go">Vào trận ▶</button><span class="note">Trên máy tính: bấm A S D F hoặc 1 2 3 4 để chọn đáp án A B C D, tự sang câu tiếp. Enter để vào trận, M để bật/tắt âm thanh.</span></div>`;
@@ -580,7 +612,6 @@ function menu(){
   $('go').onclick=start;
   $('pw').querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;store.set('dd-lang',LANG);setLang();menu()});
   $('pw').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{HERO=b.dataset.h;store.set('dd-hero',HERO);setHero();menu()});
-  $('pw').querySelectorAll('[data-snd]').forEach(b=>b.onclick=()=>{SND=b.dataset.snd==='1';store.set('dd-snd',SND);if(SND)SFX.punch();menu()});
   $('pw').querySelectorAll('[data-nq]').forEach(b=>b.onclick=()=>{NQ=+b.dataset.nq;store.set('dd-nq',NQ);menu()});
   $('pw').querySelectorAll('[data-tl]').forEach(b=>b.onclick=()=>{TL=+b.dataset.tl;store.set('dd-tl',TL);menu()});
 }
@@ -623,7 +654,7 @@ function pow(target,txt,sub){
 function anim(att,def,txt,sub){
   const a=$(att),d=$(def);a.classList.remove('idle','atk');d.classList.remove('hit');void a.offsetWidth;
   a.classList.add('atk');d.classList.add('hit');
-  setTimeout(()=>{pow(def,txt,sub);if(att==='pf')SFX.punch(S.streak>=2);else SFX.hurt();if(S.ehp<=0||S.php<=0)setTimeout(()=>SFX.ko(S.ehp<=0),300)},220);
+  setTimeout(()=>{pow(def,txt,sub);if(att==='pf'){SFX.punch(S.streak>=2);vib(S.streak>=2?[30,40,30]:30)}else{SFX.hurt();vib([80,50,80])}if(S.ehp<=0||S.php<=0)setTimeout(()=>{SFX.ko(S.ehp<=0);vib(300)},300)},220);
   setTimeout(()=>{a.classList.remove('atk');d.classList.remove('hit');if(S.php>0)$('pf').classList.add('idle');if(S.ehp>0)$('ef').classList.add('idle')},700);
 }
 
@@ -681,7 +712,8 @@ function end(){
 document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
   const k=e.key.toLowerCase();
-  if(k==='m'){SND=!SND;store.set('dd-snd',SND);if(S.phase==='menu')menu();return}
+  if($('set').open)return;
+  if(k==='m'){SND=!SND;store.set('dd-snd',SND);syncSet();return}
   if(S.phase==='q'){let i=KEYS.indexOf(k);if(i<0)i='1234'.indexOf(k);if(i<0&&e.code&&/^Numpad[1-4]$/.test(e.code))i=+e.code.slice(6)-1;if(i>=0){e.preventDefault();answer(i,true)}}
   else if(S.phase==='fb'&&(k==='enter'||k===' ')){e.preventDefault();next()}
   else if(S.phase==='menu'&&k==='enter'&&!(e.target.closest&&e.target.closest('button'))){e.preventDefault();KB=true;start()}
