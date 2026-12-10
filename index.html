@@ -461,7 +461,7 @@ de:{title:'Deutsch Duell',lang:'tiếng Đức',says:'sagt',ph:['Wumm!','Zack!',
 en:{title:'English Duel',lang:'tiếng Anh',says:'says',ph:['Bam!','Pow!','Whack!','Boom!','Wham!'],eh:['Ouch!','Oops!','Wrong!'],ok:['Correct! Trúng đòn!','Nice one! Đòn đẹp!','Spot on! Đánh tiếp!'],end:['K.O.! You win!','K.O. … You lose','Draw','Win on points!','Lost on points'],perfect:'Excellent!'}
 };
 let LV=LVD,Q=QD,LANG='de';
-const L='ABCD',KEYS='asdw';
+const L='ABCD',KEYS='asdf';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -562,7 +562,7 @@ function menu(){
   <div class="spd" role="group" aria-label="Số câu mỗi hiệp"><span>Số câu mỗi hiệp:</span>${[10,15,20].map(n=>`<button id="nq-${n}" data-nq="${n}" aria-pressed="${n===NQ}">${n} câu</button>`).join('')}</div>
   <div class="spd" role="group" aria-label="Thời gian mỗi câu"><span>Thời gian mỗi câu:</span>${[8,5].map(t=>`<button id="tl-${t}" data-tl="${t}" aria-pressed="${t===TL}">${t} giây${t===5?' · khó':''}</button>`).join('')}</div>
   <div class="lv" role="group" aria-label="Chọn cấp độ">${Object.entries(LV).map(([k,o])=>`<button id="lv-${k}" data-lv="${k}" aria-pressed="${k===S.lv}"><span class="big">${k}</span><span class="op">${esc(o.op)}, ${esc(o.role)}</span><span class="ds">${esc(o.ds)}</span><span class="ds">${best[LANG+'-'+k+'-'+TL+'s-'+NQ+'q']!=null?'Kỷ lục ('+NQ+' câu, '+TL+' giây): '+best[LANG+'-'+k+'-'+TL+'s-'+NQ+'q']+' điểm':'Chưa đấu'}</span></button>`).join('')}</div>
-  <div class="row"><button class="btn" id="go">Vào trận ▶</button><span class="note">Trên máy tính: bấm A S D W hoặc 1 2 3 4 để chọn đáp án A B C D, tự sang câu tiếp. Enter để vào trận.</span></div>`;
+  <div class="row"><button class="btn" id="go">Vào trận ▶</button><span class="note">Trên máy tính: bấm A S D F hoặc 1 2 3 4 để chọn đáp án A B C D, tự sang câu tiếp. Enter để vào trận.</span></div>`;
   $('pw').querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{S.lv=b.dataset.lv;menu()});
   $('go').onclick=start;
   $('pw').querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;store.set('dd-lang',LANG);setLang();menu()});
