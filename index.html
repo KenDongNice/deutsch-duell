@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#d7261e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Duell">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>Deutsch &amp; English Duel</title>
+<meta name="claude:search" content="Game đối kháng học tiếng Đức và tiếng Anh: hai võ sĩ hoạt hình đầu to đấu nhau trên phố Berlin hoặc London. Đối thủ nói một câu trong một tình huống, người chơi chọn A, B, C hoặc D trong 8 hoặc 5 giây; đúng thì tung đòn, sai thì bị đánh mất máu. Chọn một trong bốn nhân vật, ba cấp độ A1, A2, B1 với 30 câu mỗi cấp, mỗi hiệp 5 đến 10 câu, có combo và giải thích ngữ pháp. Giống quiz kết hợp game đánh nhau arcade.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: arcade fighting game, loud and playful, but answers stay easy to read
+   IDEA a street-fighter cabinet set on a Berlin street; the opponent "fights" with German sentences
+   PICTURE the stage: sky, Fernsehturm and Brandenburger Tor, two characterful fighters, HP bars and timer
+   COLOUR sky blue world, signal red panel band, gold for HP, hits and the correct answer, black comic outlines
+   TYPE Baloo 2 800 for game lettering + Be Vietnam Pro for questions and explanations
+   LAYOUT one screen: HUD + stage on top (~45%), red panel below with speech bubble and four answer buttons; phone stacks answers in one column */
+:root{color-scheme:light;--sky1:#5cc6ff;--sky2:#c8efff;--red:#d7261e;--red2:#a5150f;--gold:#ffcc00;--ink:#16130f;--paper:#fffdf6;--mut:#5b5650;--stone:#b9aa96}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--red);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#app{display:flex;flex-direction:column;min-height:100%}
+#stage{position:relative;height:clamp(230px,46vh,420px);background:linear-gradient(var(--sky1),var(--sky2));overflow:hidden;border-bottom:5px solid var(--ink);flex:none}
+#bg{position:absolute;inset:0;width:100%;height:100%}
+.hud{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));left:max(16px,3vw);right:max(16px,3vw);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:start;z-index:5}
+.side .nm{font:800 17px/1.1 "Baloo 2",sans-serif;color:#fff;paint-order:stroke;-webkit-text-stroke:5px var(--ink);text-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side .nm span{-webkit-text-stroke:0;color:#fff}
+.side.r{text-align:right}
+.bar{height:20px;background:#3a332c;border:3px solid var(--ink);border-radius:4px;overflow:hidden;margin-top:4px;position:relative}
+.bar i{position:absolute;top:0;bottom:0;left:0;background:linear-gradient(#ffe36a,var(--gold) 55%,#e9a800);transition:width .5s ease}
+.bar b{position:absolute;top:0;bottom:0;left:0;background:#ff5a4a;transition:width 1.1s ease .35s}
+.side.r .bar i,.side.r .bar b{left:auto;right:0}
+.bar i.low{background:linear-gradient(#ff8a7a,#e8382a)}
+.clock{width:58px;height:58px;border-radius:50%;background:var(--paper);border:4px solid var(--ink);display:grid;place-items:center;font:800 26px/1 "Baloo 2",sans-serif;font-variant-numeric:tabular-nums}
+.clock.warn{background:var(--gold)}
+.sub{display:inline-block;font:600 13px/1.2 "Be Vietnam Pro",sans-serif;color:var(--ink);background:#fffdf6d9;border-radius:4px;padding:2px 6px;margin-top:4px;white-space:nowrap}
+.fx{position:absolute;bottom:9%;height:72%;aspect-ratio:120/200;z-index:3}
+.fx svg{width:100%;height:100%;overflow:visible}
+#pf{left:clamp(4%,14vw - 30px,16%)}
+#ef{right:clamp(4%,14vw - 30px,16%)}
+#ef svg{transform:scaleX(-1)}
+.idle svg{animation:bob 1.6s ease-in-out infinite}
+#ef.idle svg{animation-name:bobm}
+@keyframes bob{50%{transform:translateY(3%)}}
+@keyframes bobm{0%,100%{transform:scaleX(-1)}50%{transform:scaleX(-1) translateY(3%)}}
+#pf.atk{animation:lungeR .55s ease-out}
+#ef.atk{animation:lungeL .55s ease-out}
+@keyframes lungeR{40%{transform:translateX(min(42vw,330px)) rotate(4deg)}100%{transform:none}}
+@keyframes lungeL{40%{transform:translateX(max(-42vw,-330px)) rotate(-4deg)}100%{transform:none}}
+.hit{animation:shake .45s ease .2s}
+@keyframes shake{20%{transform:translateX(-7%);opacity:.45}40%{transform:translateX(6%)}60%{transform:translateX(-4%);opacity:.6}80%{transform:translateX(2%)}}
+.ko svg{transform:rotate(-80deg) translateY(30%)!important;transition:transform .6s;animation:none!important}
+#ef.ko svg{transform:scaleX(-1) rotate(-80deg) translateY(30%)!important}
+.fh,.fa{display:none}
+.hit .fn,.ko .fn,.atk .fn{display:none}
+.hit .fh,.ko .fh,.atk .fa{display:inline}
+.pow{position:absolute;z-index:6;font:800 clamp(26px,5vw,44px)/1 "Baloo 2",sans-serif;color:var(--gold);-webkit-text-stroke:2px var(--ink);paint-order:stroke;padding:6px 14px;pointer-events:none;animation:pow .9s ease-out forwards;white-space:nowrap}
+.pow small{display:block;font-size:.55em;color:#fff;text-align:center}
+@keyframes pow{0%{transform:scale(.2) rotate(-12deg);opacity:0}25%{transform:scale(1.15) rotate(-6deg);opacity:1}70%{transform:scale(1) rotate(-6deg) translateY(-20%);opacity:1}100%{transform:translateY(-60%);opacity:0}}
+.combo{position:absolute;left:50%;top:44%;transform:translateX(-50%);z-index:6;font:800 22px/1 "Baloo 2",sans-serif;background:var(--ink);color:var(--gold);padding:6px 14px;border-radius:6px;pointer-events:none;animation:pow 1.1s ease-out forwards;white-space:nowrap}
+#panel{flex:1;padding:18px max(16px,4vw,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,4vw,env(safe-area-inset-left,0px));background:var(--red)}
+.wrap{max-width:980px;margin:0 auto}
+.sit{color:#fff;font-weight:600;font-size:15px;margin:0 0 10px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.sit .tag{background:var(--ink);color:var(--gold);font:800 13px/1 "Baloo 2",sans-serif;padding:6px 10px 4px;border-radius:4px;white-space:nowrap}
+.bub{position:relative;background:var(--paper);border:4px solid var(--ink);border-radius:18px;padding:14px 18px;margin:0 0 16px;box-shadow:6px 6px 0 var(--red2)}
+.bub::before{content:"";position:absolute;right:16%;top:-22px;border:18px solid transparent;border-bottom:18px solid var(--ink);border-top:0}
+.bub::after{content:"";position:absolute;right:calc(16% + 6px);top:-14px;border:12px solid transparent;border-bottom:12px solid var(--paper);border-top:0}
+.bub .who{font:800 14px/1 "Baloo 2",sans-serif;color:var(--red)}
+.bub .de{font:700 clamp(19px,2.6vw,26px)/1.3 "Be Vietnam Pro",sans-serif;margin:4px 0 0;text-wrap:balance}
+.bub .ask{font-size:14px;color:var(--mut);margin:6px 0 0}
+.ans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ans button{display:flex;align-items:center;gap:12px;text-align:left;min-height:58px;padding:10px 14px;background:var(--paper);border:3px solid var(--ink);border-radius:10px;box-shadow:0 5px 0 var(--ink);font-weight:600;font-size:16px;transition:transform .08s}
+.ans button:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 7px 0 var(--ink)}
+.ans button:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.ans button .k{flex:none;width:34px;height:34px;border-radius:50%;background:var(--gold);border:3px solid var(--ink);display:grid;place-items:center;font:800 18px/1 "Baloo 2",sans-serif}
+.ans button:disabled{cursor:default}
+.ans button.ok{background:var(--gold)}
+.ans button.ok .k{background:#fff}
+.ans button.bad{background:#2b2723;color:#fff;text-decoration:line-through}
+.ans button.dim{opacity:.55}
+.fb{margin-top:16px;background:var(--paper);border:3px solid var(--ink);border-radius:10px;padding:12px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center}
+.fb h3{margin:0;font:800 20px/1.1 "Baloo 2",sans-serif}
+.fb p{margin:4px 0 0;font-size:15px}
+.btn{background:var(--gold);border:3px solid var(--ink);border-radius:10px;box-shadow:0 5px 0 var(--ink);padding:10px 18px;min-height:48px;font:800 18px/1 "Baloo 2",sans-serif;white-space:nowrap}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.btn.ghost{background:var(--paper)}
+h1{font:800 clamp(32px,5vw,48px)/1.05 "Baloo 2",sans-serif;color:#fff;margin:0;letter-spacing:-.01em}
+.lead{color:#fff;margin:4px 0 16px;max-width:62ch}
+.lv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.lv button{background:var(--paper);border:3px solid var(--ink);border-radius:12px;box-shadow:0 5px 0 var(--ink);padding:12px 14px;text-align:left;display:grid;gap:2px}
+.lv button[aria-pressed=true]{background:var(--gold);transform:translateY(-3px);box-shadow:0 8px 0 var(--ink)}
+.lv .big{font:800 30px/1 "Baloo 2",sans-serif}
+.lv .op{font-weight:700}
+.lv .ds{font-size:14px;color:var(--mut)}
+.heroes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.heroes button{display:flex;align-items:center;gap:8px;text-align:left;padding:6px 10px 6px 6px;background:var(--paper);border:3px solid var(--ink);border-radius:12px;box-shadow:0 4px 0 var(--ink)}
+.heroes button[aria-pressed=true]{background:var(--gold);transform:translateY(-3px);box-shadow:0 7px 0 var(--ink)}
+.heroes .av{flex:none;width:44px;height:58px;overflow:hidden}
+.heroes .av svg{width:44px;height:73px}
+.heroes b{display:block;font:800 18px/1.1 "Baloo 2",sans-serif}
+.heroes small{display:block;font-size:13px;color:var(--mut);line-height:1.25}
+.spd{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px;color:#fff;font-weight:600}
+.spd button{color:var(--ink);min-height:44px;padding:8px 16px;background:var(--paper);border:3px solid var(--ink);border-radius:999px;box-shadow:0 4px 0 var(--ink);font:800 17px/1 "Baloo 2",sans-serif;white-space:nowrap}
+.spd button[aria-pressed=true]{background:var(--gold)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:18px}
+.row .note{color:#fff;font-size:14px}
+.res h2{font:800 clamp(36px,6vw,56px)/1 "Baloo 2",sans-serif;color:var(--gold);-webkit-text-stroke:2px var(--ink);paint-order:stroke;margin:0}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.stats div{background:var(--paper);border:3px solid var(--ink);border-radius:10px;padding:8px 14px}
+.stats b{display:block;font:800 26px/1 "Baloo 2",sans-serif}
+.stats span{font-size:13px;color:var(--mut)}
+.rev{background:var(--paper);border:3px solid var(--ink);border-radius:10px;padding:4px 16px;margin-top:6px}
+.rev div{padding:10px 0;border-bottom:1px solid #e3dccd}
+.rev div:last-child{border:0}
+.rev .q{font-weight:700}
+.rev .c{color:#7a5a00;font-weight:600}
+.rev .x{font-size:14px;color:var(--mut)}
+.prog{display:flex;gap:5px;margin-left:auto}
+.prog i{width:12px;height:12px;border-radius:50%;background:#fff6;border:2px solid var(--ink)}
+.prog i.y{background:var(--gold)}.prog i.n{background:var(--ink)}.prog i.c{background:#fff}
+@media(max-width:600px){
+.heroes{grid-template-columns:repeat(2,minmax(0,1fr))}
+#stage{height:clamp(210px,38vh,300px)}
+.ans{grid-template-columns:minmax(0,1fr)}
+.lv{grid-template-columns:minmax(0,1fr)}
+.side .nm{font-size:15px}
+.clock{width:48px;height:48px;font-size:22px}
+.fb{grid-template-columns:minmax(0,1fr)}
+.prog{margin-left:0}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<section id="stage" aria-label="Sàn đấu">
+<svg id="bg" viewBox="0 0 800 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs>
+<linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9bdcff"/><stop offset="1" stop-color="#cfeefc"/></linearGradient>
+<linearGradient id="gate" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e9d9b4"/><stop offset="1" stop-color="#cbb68a"/></linearGradient>
+<pattern id="cob" width="28" height="14" patternUnits="userSpaceOnUse"><rect width="28" height="14" fill="#a99880"/><rect x="1" y="1" width="12" height="12" rx="3" fill="#c2b29a"/><rect x="15" y="1" width="12" height="12" rx="3" fill="#b8a78e"/></pattern>
+</defs>
+<circle cx="650" cy="70" r="34" fill="#fff4b8"/>
+<g fill="#fff" opacity=".9"><ellipse cx="160" cy="62" rx="46" ry="14"/><ellipse cx="190" cy="52" rx="28" ry="14"/><ellipse cx="520" cy="40" rx="38" ry="11"/><ellipse cx="545" cy="33" rx="22" ry="10"/></g>
+<g fill="#8fb9d6">
+<rect x="0" y="210" width="90" height="100"/>
+</g>
+<g id="berlin">
+<g fill="#8fb9d6">
+<rect x="0" y="210" width="90" height="100"/><rect x="80" y="230" width="70" height="80"/><rect x="590" y="220" width="80" height="90"/><rect x="660" y="200" width="140" height="110"/>
+<rect x="196" y="70" width="8" height="200"/><circle cx="200" cy="126" r="20"/><rect x="198" y="40" width="4" height="34"/><rect x="186" y="200" width="28" height="80"/>
+</g>
+<g fill="#7aa6c4"><circle cx="196" cy="122" r="5" fill="#a9cfe6"/></g>
+<g>
+<rect x="300" y="168" width="200" height="22" fill="url(#gate)"/><rect x="300" y="186" width="200" height="6" fill="#a8946c"/>
+<g fill="url(#gate)"><rect x="306" y="192" width="18" height="98"/><rect x="342" y="192" width="18" height="98"/><rect x="378" y="192" width="18" height="98"/><rect x="404" y="192" width="18" height="98"/><rect x="440" y="192" width="18" height="98"/><rect x="476" y="192" width="18" height="98"/></g>
+<g fill="#b29d72" opacity=".7"><rect x="318" y="192" width="6" height="98"/><rect x="354" y="192" width="6" height="98"/><rect x="390" y="192" width="6" height="98"/><rect x="416" y="192" width="6" height="98"/><rect x="452" y="192" width="6" height="98"/><rect x="488" y="192" width="6" height="98"/></g>
+<rect x="370" y="150" width="60" height="18" fill="#2f6f5e"/><path d="M380 150 l10 -16 h20 l10 16z" fill="#2f6f5e"/><circle cx="400" cy="128" r="6" fill="#2f6f5e"/>
+</g>
+</g>
+<g id="london" style="display:none">
+<g fill="#8fb9d6"><rect x="80" y="230" width="70" height="80"/><rect x="590" y="220" width="80" height="90"/><rect x="660" y="200" width="140" height="110"/></g>
+<g stroke="#8fb9d6" fill="none" stroke-width="4"><circle cx="540" cy="170" r="92"/><path d="M540 78 V262 M448 170 H632 M475 105 L605 235 M605 105 L475 235" stroke-width="2"/></g>
+<g fill="#8fb9d6"><circle cx="540" cy="170" r="10"/><path d="M530 172 L505 290 h12 L540 180 L563 290 h12 L550 172z"/></g>
+<rect x="300" y="180" width="200" height="110" fill="url(#gate)"/><g fill="#b29d72" opacity=".7"><rect x="310" y="196" width="10" height="80"/><rect x="336" y="196" width="10" height="80"/><rect x="454" y="196" width="10" height="80"/><rect x="480" y="196" width="10" height="80"/></g>
+<rect x="372" y="80" width="56" height="210" fill="url(#gate)"/><rect x="366" y="110" width="68" height="66" fill="#cbb68a"/><circle cx="400" cy="143" r="24" fill="#fffdf6" stroke="#8a7650" stroke-width="4"/><path d="M400 143 V127 M400 143 l11 6" stroke="#16130f" stroke-width="3" stroke-linecap="round"/><path d="M368 110 L400 50 L432 110z" fill="#2f6f5e"/><rect x="398" y="30" width="4" height="22" fill="#2f6f5e"/>
+<g fill="#b29d72" opacity=".7"><rect x="382" y="190" width="8" height="90"/><rect x="410" y="190" width="8" height="90"/></g>
+<rect x="236" y="238" width="30" height="52" rx="4" fill="#d7261e"/><rect x="241" y="246" width="20" height="20" fill="#ffd9d4"/><rect x="236" y="232" width="30" height="8" rx="3" fill="#a5150f"/>
+</g>
+<g fill="#6e93ad"><rect x="0" y="250" width="60" height="60"/><rect x="230" y="246" width="60" height="64"/><rect x="510" y="250" width="70" height="60"/><rect x="740" y="240" width="60" height="70"/></g>
+<rect x="0" y="288" width="800" height="72" fill="url(#cob)"/>
+<rect x="0" y="286" width="800" height="5" fill="#7d6d58"/>
+<g fill="#000" opacity=".9"><rect x="0" y="291" width="800" height="3" fill="#dd0000" opacity="1"/></g>
+</svg>
+<div class="hud">
+<div class="side l"><div class="nm" id="pn">Minh</div><div class="bar"><b id="pb"></b><i id="ph"></i></div><div class="sub" id="ps">Học viên</div></div>
+<div class="clock" id="clock" aria-label="Thời gian">8</div>
+<div class="side r"><div class="nm" id="en">Bruno</div><div class="bar"><b id="eb"></b><i id="eh"></i></div><div class="sub" id="es">der Bäcker · A1</div></div>
+</div>
+<div class="fx idle" id="pf"></div>
+<div class="fx idle" id="ef"></div>
+</section>
+<main id="panel"><div class="wrap" id="pw"></div></main>
+</div>
+<script>
+{
+const LVD={
+A1:{op:'Bruno',role:'der Bäcker',ds:'Chào hỏi, mua bán, giới thiệu bản thân',gi:'#f4f1ea',belt:'#c8102e',skin:'#ffd0a8',hair:'#8a4b24',acc:'chef',stache:1,shoe:'#8a4b24'},
+A2:{op:'Klaus',role:'der Schaffner',ds:'Quá khứ, Dativ, đi tàu, đi khám',gi:'#2b4590',belt:'#ffcc00',skin:'#f3c29a',hair:'#d98a3d',acc:'cap',stache:1,shoe:'#16130f'},
+B1:{op:'Frau Streng',role:'die Beamtin',ds:'Mệnh đề phụ, Konjunktiv II, công sở',gi:'#7b5ea7',belt:'#16130f',skin:'#ffd6b8',hair:'#b9b9c4',acc:'bun',shoe:'#c8102e',glasses:1,stern:1}
+};
+const QD=[
+['A1','Gặp người quen buổi sáng','Guten Morgen! Wie geht es Ihnen?','Bạn đáp lại thế nào?',['Danke, gut. Und Ihnen?','Ich heiße gut.','Guten Abend, danke.','Es geht dich.'],'„Wie geht es Ihnen?“ hỏi thăm sức khỏe; đáp „Danke, gut. Und Ihnen?“ (Ihnen = ngài, lịch sự).'],
+['A1','Làm quen ở lớp học','Hallo! Wie heißt du?','Bạn trả lời:',['Ich heiße Minh.','Ich bin 20 Jahre heißt.','Du heißt Minh.','Mein Name hat Minh.'],'heißen chia với ich → heiße. Cũng có thể nói „Mein Name ist Minh“.'],
+['A1','Ở tiệm bánh','Guten Tag! Was möchten Sie?','Gọi món:',['Ich möchte zwei Brötchen, bitte.','Ich mag zwei Brötchen sein.','Zwei Brötchen möchtest du.','Ich möchte zwei Brötchen, gern geschehen.'],'„Ich möchte …, bitte“ là cách gọi món lịch sự. „Gern geschehen“ nghĩa là „không có gì“.'],
+['A1','Giới thiệu quê quán','Woher kommst du?','Bạn đến từ Việt Nam:',['Ich komme aus Vietnam.','Ich komme in Vietnam.','Ich wohne aus Vietnam.','Ich komme nach Vietnam.'],'Woher? → kommen aus + quốc gia. „nach“ dùng khi đi đến đâu.'],
+['A1','Thanh toán ở tiệm bánh','Das macht 3,50 Euro.','Bạn đưa tiền:',['Hier, bitte. Stimmt so.','Wie alt bist du?','Ich habe keinen Hunger.','Gute Nacht!'],'„Stimmt so“ = khỏi thối lại (thường dùng khi cho tiền boa).'],
+['A1','Chiến đấu ngữ pháp','Ich ___ Student. Was fehlt?','Điền động từ sein:',['bin','bist','ist','sind'],'sein: ich bin, du bist, er/sie/es ist, wir/sie/Sie sind.'],
+['A1','Nói về gia đình','Hast du Geschwister?','Bạn có một anh trai:',['Ja, ich habe einen Bruder.','Ja, ich habe ein Bruder.','Ja, ich bin einen Bruder.','Ja, ich habe einem Bruder.'],'haben + Akkusativ: der Bruder → einen Bruder.'],
+['A1','Hỏi giờ trên phố','Entschuldigung, wie spät ist es?','Bây giờ là 7 giờ 30:',['Es ist halb acht.','Es ist acht Jahre.','Ich bin spät.','Es hat Montag.'],'„halb acht“ = nửa tiếng trước 8 giờ, tức 7:30. Người Việt hay nhầm thành 8:30!'],
+['A1','Làm quen','Sprichst du Deutsch?','Bạn biết chút ít:',['Ja, ein bisschen.','Ja, ich spreche Deutschland.','Nein, ich spricht nicht.','Ja, du sprichst.'],'„ein bisschen“ = một chút. Ngôn ngữ là Deutsch, nước là Deutschland.'],
+['A1','Chiến đấu ngữ pháp','___ Tisch ist groß.','Chọn mạo từ đúng:',['Der','Die','Das','Den'],'Tisch là giống đực: der Tisch. Ở chủ ngữ (Nominativ) giữ nguyên der.'],
+['A1','Ở quán cà phê','Was trinkst du gern?','Bạn thích cà phê:',['Ich trinke gern Kaffee.','Ich gern trinke Kaffee.','Ich trinke Kaffee gern bin.','Ich esse gern Wasser.'],'Động từ luôn ở vị trí 2: Ich trinke gern Kaffee.'],
+['A1','Hỏi đường','Entschuldigung, wo ist der Bahnhof?','Bạn chỉ đường:',['Gehen Sie geradeaus und dann links.','Der Bahnhof ist müde.','Ich gehe gestern zum Bahnhof.','Links ist ein Apfel.'],'geradeaus = đi thẳng, links = bên trái, rechts = bên phải.'],
+['A1','Hỏi sinh nhật','Wann hast du Geburtstag?','Sinh nhật bạn vào tháng 5:',['Im Mai.','Am Mai.','Um Mai.','In der Mai.'],'Tháng dùng „im“ (in + dem): im Mai. Ngày dùng „am“, giờ dùng „um“.'],
+['A1','Nói về nơi ở','Wo wohnst du?','Bạn sống ở Hamburg:',['Ich wohne in Hamburg.','Ich wohne nach Hamburg.','Ich wohne aus Hamburg.','Ich wohnt in Hamburg.'],'wohnen in + thành phố. ich → wohne.'],
+['A1','Được mời uống trà','Möchtest du einen Tee?','Bạn muốn uống:',['Ja, gerne!','Gern geschehen!','Ich bin Tee.','Ja, du möchtest.'],'„Ja, gerne“ = vâng, rất sẵn lòng. „Gern geschehen“ = không có chi (đáp lại lời cảm ơn).'],
+['A1','Chiến đấu ngữ pháp','Wir ___ heute Fußball.','Chia động từ spielen:',['spielen','spielt','spielst','spiele'],'wir → đuôi -en: wir spielen.'],
+['A2','Đi khám bác sĩ','Was fehlt Ihnen denn?','Bạn bị đau đầu từ hôm qua:',['Ich habe seit gestern Kopfschmerzen.','Ich fehle seit gestern.','Mir fehlt ein Kopf.','Ich habe gestern Kopfschmerzen seit.'],'„Was fehlt Ihnen?“ = Bạn bị làm sao? seit + thời điểm: seit gestern.'],
+['A2','Soát vé trên tàu','Ihre Fahrkarte, bitte!','Bạn đưa vé:',['Moment, hier ist sie.','Moment, hier ist er.','Ich fahre Karte.','Bitte, Ihre Fahrkarte.'],'die Fahrkarte là giống cái → đại từ „sie“.'],
+['A2','Kể chuyện cuối tuần','Was hast du am Wochenende gemacht?','Bạn đi thăm bà:',['Ich habe meine Oma besucht.','Ich bin meine Oma besucht.','Ich habe meine Oma besuchen.','Ich besuchte habe meine Oma.'],'Perfekt: haben + Partizip II ở cuối câu. besuchen → besucht (không thêm ge-).'],
+['A2','Chiến đấu ngữ pháp','Ich bin gestern nach Berlin ___.','Partizip II của fahren:',['gefahren','gefahrt','fahren','gefährt'],'fahren là động từ bất quy tắc → gefahren, đi với sein vì chỉ sự di chuyển.'],
+['A2','Nhờ giúp đỡ','Kannst du mir helfen?','Bạn đồng ý:',['Klar, was ist los?','Klar, ich kann dich helfen.','Ja, ich helfe dich.','Nein, du kannst.'],'helfen đi với Dativ: dir/mir, không phải dich. „Was ist los?“ = Có chuyện gì vậy?'],
+['A2','Chiến đấu ngữ pháp','Ich helfe ___ Mutter.','Chọn dạng đúng:',['meiner','meine','meinem','meinen'],'helfen + Dativ. die Mutter → Dativ giống cái: meiner Mutter.'],
+['A2','Ở nhà hàng','Haben Sie schon gewählt?','Bạn gọi món:',['Ja, ich nehme das Schnitzel mit Pommes.','Ja, ich habe den Bürgermeister gewählt.','Nein, ich nehme gewählt.','Ja, ich wähle mich.'],'Ở nhà hàng, „gewählt“ là đã chọn món. Gọi món: „Ich nehme …“.'],
+['A2','Nói về lý do học','Warum lernst du Deutsch?','Bạn muốn du học Đức:',['Weil ich in Deutschland studieren möchte.','Weil ich möchte in Deutschland studieren.','Denn ich in Deutschland studieren möchte.','Weil studiere ich in Deutschland.'],'Sau „weil“ động từ chia đứng cuối câu. „denn“ thì giữ trật tự bình thường.'],
+['A2','Chiến đấu ngữ pháp','Das Buch liegt auf ___ Tisch.','Wo? hay Wohin?',['dem','den','der','das'],'liegen + Wo? → Dativ: auf dem Tisch.'],
+['A2','Chiến đấu ngữ pháp','Ich lege das Buch auf ___ Tisch.','Wo? hay Wohin?',['den','dem','der','des'],'legen + Wohin? → Akkusativ: auf den Tisch.'],
+['A2','Gọi điện cho công ty','Kann ich bitte mit Herrn Weber sprechen?','Bạn là lễ tân:',['Einen Moment, ich verbinde Sie.','Ja, Sie sprechen mit Herrn Weber nicht.','Er ist im Moment telefoniert.','Ich verbinde dich Herr Weber.'],'„Ich verbinde Sie“ = tôi nối máy cho ông/bà.'],
+['A2','Xem căn hộ mới','Wie gefällt dir die Wohnung?','Bạn rất thích:',['Sie gefällt mir sehr gut.','Ich gefalle die Wohnung.','Sie gefällt mich sehr.','Er gefällt mir gut.'],'gefallen: vật làm chủ ngữ, người ở Dativ (mir). die Wohnung → sie.'],
+['A2','Chiến đấu ngữ pháp','Morgen ___ ich früh aufstehen.','Chia müssen:',['muss','müsse','musst','müssen'],'Động từ khuyết thiếu: ich muss, du musst, wir müssen.'],
+['A2','Trong cửa hàng quần áo','Kann ich Ihnen helfen?','Bạn chỉ xem thôi:',['Danke, ich schaue mich nur um.','Danke, ich schaue nur mich.','Ja, Sie können mich helfen.','Nein, ich helfe Ihnen.'],'sich umschauen = xem xung quanh. Tiền tố „um“ tách ra cuối câu.'],
+['A2','Chiến đấu ngữ pháp','Er ist ___ als sein Bruder.','So sánh hơn của groß:',['größer','mehr groß','großer','am größten'],'groß → größer → am größten. So sánh hơn đi với „als“.'],
+['A2','Rủ đi xem phim','Hättest du Lust, ins Kino zu gehen?','Bạn đồng ý:',['Gute Idee! Wann treffen wir uns?','Ich habe keinen Lust.','Ja, ich gehe ins Kino zu.','Lust ist gut, danke.'],'die Lust → keine Lust. Đồng ý thì hỏi luôn giờ hẹn: „Wann treffen wir uns?“'],
+['B1','Ở Sở ngoại kiều','Haben Sie alle Unterlagen dabei?','Bạn còn thiếu giấy xác nhận cư trú:',['Ich glaube schon, aber mir fehlt noch die Meldebescheinigung.','Ich glaube schon, aber mich fehlt noch die Meldebescheinigung.','Ich habe alle Unterlagen vergessen dabei.','Ja, die Unterlagen hat mich dabei.'],'fehlen + Dativ: mir fehlt … (tôi thiếu …).'],
+['B1','Chiến đấu ngữ pháp','Wenn ich mehr Zeit ___, würde ich reisen.','Konjunktiv II:',['hätte','habe','hatte','hätten'],'Câu điều kiện không có thật: wenn + hätte/wäre …, würde … ich → hätte.'],
+['B1','Chiến đấu ngữ pháp','Das ist der Mann, ___ ich gestern geholfen habe.','Đại từ quan hệ:',['dem','den','der','dessen'],'helfen + Dativ, der Mann → Relativpronomen Dativ giống đực: dem.'],
+['B1','Phỏng vấn xin việc','Warum haben Sie sich bei uns beworben?','Bạn trả lời:',['Ihr Unternehmen bietet mir die Möglichkeit, mich weiterzuentwickeln.','Ihr Unternehmen bietet mir die Möglichkeit, mich weiterentwickeln zu.','Weil ich habe mich beworben.','Ich bewerbe Sie wegen Geld.'],'Động từ tách: zu đứng giữa tiền tố và gốc: weiter-zu-entwickeln.'],
+['B1','Chiến đấu ngữ pháp','Ich freue mich ___ das Wochenende.','Chuyện sắp tới:',['auf','über','an','für'],'sich freuen auf = mong chờ (tương lai); sich freuen über = vui vì (đã xảy ra).'],
+['B1','Chiến đấu ngữ pháp','Trotz ___ Regens gingen wir spazieren.','trotz đi với cách nào?',['des','dem','den','der'],'trotz + Genitiv: der Regen → des Regens.'],
+['B1','Khiếu nại dịch vụ','Was kann ich für Sie tun?','Máy giặt bị hỏng:',['Ich möchte mich über die kaputte Waschmaschine beschweren.','Ich möchte mich auf die kaputte Waschmaschine beschweren.','Ich beschwere die Waschmaschine.','Ich möchte die Waschmaschine kaputt beschweren.'],'sich beschweren über + Akkusativ = phàn nàn về.'],
+['B1','Chiến đấu ngữ pháp','Das Haus wurde 1990 ___.','Bị động quá khứ:',['gebaut','bauen','gebaugt','baute'],'Passiv Präteritum: wurde + Partizip II → wurde gebaut.'],
+['B1','Thảo luận ý tưởng','Was hältst du von der Idee?','Bạn thấy khá hay:',['Ich halte sie für ziemlich gut.','Ich halte sie von gut.','Ich halte die Idee in der Hand.','Ich halte ihr für gut.'],'halten von = nghĩ gì về; trả lời bằng halten … für + Akkusativ.'],
+['B1','Chiến đấu ngữ pháp','Ich weiß nicht, ___ er morgen kommt.','Liệu có … hay không:',['ob','wenn','dass','als'],'„ob“ = liệu (câu hỏi gián tiếp có/không).'],
+['B1','Chiến đấu ngữ pháp','___ ich ein Kind war, wohnte ich in Hanoi.','Một lần trong quá khứ:',['Als','Wenn','Wann','Ob'],'„als“ cho sự việc/giai đoạn một lần trong quá khứ; „wenn“ cho lặp lại hoặc hiện tại.'],
+['B1','Trong cuộc họp','Könnten Sie das bitte etwas genauer erklären?','Bạn trả lời:',['Selbstverständlich. Es geht vor allem um die Kosten.','Selbstverständlich. Es geht vor allem auf die Kosten.','Ich könnte genauer erklärt.','Nein, genau ist nicht erklären.'],'„Es geht um …“ = vấn đề là về …'],
+['B1','Chiến đấu ngữ pháp','Er tut so, als ___ er alles wüsste.','So sánh không có thật:',['ob','wenn','dass','wie'],'„als ob“ + Konjunktiv II = làm như thể.'],
+['B1','Chiến đấu ngữ pháp','Je mehr ich übe, ___ besser spreche ich.','Càng … càng …:',['desto','als','so','wie'],'je + so sánh hơn …, desto/umso + so sánh hơn.'],
+['B1','Hàng xóm gõ cửa lúc 23 giờ','Könnten Sie die Musik etwas leiser machen?','Bạn xin lỗi:',['Oh, Entschuldigung! Ich mache sie sofort leiser.','Ich mache sie sofort leise mehr.','Die Musik ist meiner leiser.','Entschuldigung, ich mache ihn leiser.'],'die Musik → sie. leise → leiser (so sánh hơn).'],
+['B1','Chiến đấu ngữ pháp','Ich habe vergessen, die Tür ___.','Infinitiv với zu:',['abzuschließen','zu abschließen','abschließen zu','abgeschlossen zu'],'abschließen là động từ tách: ab-zu-schließen.'],
+['A1','Ở siêu thị','Entschuldigung, wo finde ich Milch?','Bạn là nhân viên, chỉ chỗ:',['Die Milch ist dort hinten rechts.','Die Milch ist müde.','Ich finde keine Milch gern.','Milch kostet links.'],'dort hinten = ở đằng sau kia, rechts = bên phải.'],
+['A1','Chiến đấu ngữ pháp','Das ist ___ Auto.','Mạo từ không xác định:',['ein','eine','einen','einer'],'das Auto (trung tính) → ein Auto.'],
+['A1','Hỏi tuổi','Wie alt bist du?','Bạn 22 tuổi:',['Ich bin 22 Jahre alt.','Ich habe 22 Jahre.','Ich bin 22 alt Jahre.','Ich habe 22 Jahre alt.'],'Tiếng Đức dùng sein: Ich bin … Jahre alt (không dùng haben).'],
+['A1','Chiến đấu ngữ pháp','Du ___ sehr gut Deutsch.','Chia sprechen:',['sprichst','sprechst','spricht','sprechen'],'sprechen đổi e → i ở du/er: du sprichst, er spricht.'],
+['A1','Gọi món ở quán','Und was essen Sie?','Bạn gọi súp:',['Ich nehme eine Suppe, bitte.','Ich nehme einen Suppe, bitte.','Ich esse Suppe gestern.','Ich bin eine Suppe.'],'die Suppe giống cái → Akkusativ vẫn là eine.'],
+['A1','Hỏi nghề nghiệp','Was bist du von Beruf?','Bạn là giáo viên (nữ):',['Ich bin Lehrerin.','Ich bin eine Lehrer.','Ich habe Lehrerin.','Ich arbeite Lehrerin.'],'Nói nghề không cần mạo từ; nữ thêm -in: Lehrerin.'],
+['A1','Chiến đấu ngữ pháp','Ich habe ___ Zeit.','Phủ định danh từ:',['keine','nicht','kein','keinen'],'Phủ định danh từ dùng kein-; die Zeit → keine Zeit.'],
+['A1','Hẹn gặp','Treffen wir uns am Montag?','Thứ Hai bạn bận, đề xuất thứ Ba:',['Am Montag kann ich nicht. Geht Dienstag?','Am Montag ich kann nicht.','Im Montag geht nicht.','Montag ist Dienstag.'],'Động từ chia luôn ở vị trí 2: Am Montag kann ich nicht.'],
+['A1','Chiến đấu ngữ pháp','___ wohnst du? – In Köln.','Chọn từ để hỏi:',['Wo','Wer','Wie','Was'],'Hỏi nơi chốn: Wo? (ở đâu)'],
+['A1','Ở khách sạn','Wie ist Ihr Name, bitte?','Bạn đánh vần tên:',['Nguyen. Ich buchstabiere: N-G-U-Y-E-N.','Mein Name ist bitte.','Ich bin buchstabiere Nguyen.','Name ist gut, danke.'],'buchstabieren = đánh vần. Rất cần với tên tiếng Việt!'],
+['A1','Chiến đấu ngữ pháp','Er ___ gern Musik.','Chia hören:',['hört','hörst','höre','hören'],'er/sie/es → đuôi -t: er hört.'],
+['A1','Rủ đi chơi','Kommst du mit ins Kino?','Bạn không có thời gian:',['Tut mir leid, ich habe keine Zeit.','Tut mir leid, ich habe nicht Zeit.','Ich komme nicht mit Kino ins.','Leid tut mir Zeit.'],'„Tut mir leid“ = xin lỗi, rất tiếc.'],
+['A1','Chiến đấu ngữ pháp','Ich trinke ___ Kaffee.','Akkusativ của der Kaffee:',['einen','ein','eine','einem'],'Giống đực ở Akkusativ: ein → einen.'],
+['A1','Mua áo','Was kostet das T-Shirt?','Bạn là người bán, giá 12 euro:',['Es kostet zwölf Euro.','Es kostet zwanzig Euro.','Es kostet zwölf Euros.','Es ist zwölf kosten.'],'zwölf = 12 (zwanzig = 20). Euro không thêm -s.'],
+['A2','Chiến đấu ngữ pháp','Ich interessiere mich ___ Musik.','Giới từ đi kèm:',['für','an','auf','über'],'sich interessieren für = quan tâm đến.'],
+['A2','Ở bưu điện','Ich möchte dieses Paket nach Vietnam schicken.','Bạn là nhân viên:',['Gern. Legen Sie es bitte auf die Waage.','Gern. Legen Sie es bitte auf der Waage.','Paket ist Vietnam.','Ich schicke Sie nach Vietnam.'],'legen + Wohin? → Akkusativ: auf die Waage (lên cân).'],
+['A2','Chiến đấu ngữ pháp','Gestern ___ ich keine Zeit.','Präteritum của haben:',['hatte','habe','hätte','hat'],'haben → Präteritum: ich hatte.'],
+['A2','Chiến đấu ngữ pháp','Als Kind ___ ich nicht schwimmen.','Präteritum của können:',['konnte','kann','könnte','gekonnt'],'können → ich konnte. „könnte“ là Konjunktiv II.'],
+['A2','Thuê nhà','Wie hoch ist die Miete?','Bạn là chủ nhà:',['Die Miete beträgt 650 Euro warm.','Die Miete ist sehr hoch Euro.','Die Miete wohnt hier.','Ich miete 650 hoch.'],'„warm“ = đã gồm tiền sưởi, nước (Nebenkosten).'],
+['A2','Chiến đấu ngữ pháp','Ich gebe ___ Freund das Buch.','Dativ giống đực:',['meinem','meinen','meiner','mein'],'geben jemandem etwas: der Freund → meinem Freund.'],
+['A2','Chiến đấu ngữ pháp','Ich weiß, ___ du recht hast.','Liên từ:',['dass','ob','weil','wenn'],'dass = rằng; động từ chia đứng cuối.'],
+['A2','Ở hiệu thuốc','Haben Sie etwas gegen Halsschmerzen?','Dược sĩ trả lời:',['Ja, diese Tabletten helfen. Nehmen Sie dreimal täglich eine.','Ja, Halsschmerzen sind gegen.','Nein, ich habe Hals.','Nehmen Sie dreimal Tabletten gestern.'],'dreimal täglich = ba lần mỗi ngày.'],
+['A2','Chiến đấu ngữ pháp','Ich fahre jeden Tag ___ Fahrrad zur Arbeit.','mit + Dativ:',['mit dem','mit der','mit den','mit das'],'mit luôn + Dativ: das Fahrrad → mit dem Fahrrad.'],
+['A2','Chiến đấu ngữ pháp','Kannst du ___ morgen anrufen?','Đại từ Akkusativ:',['mich','mir','ich','mein'],'anrufen + Akkusativ: mich anrufen.'],
+['A2','Được mời sinh nhật','Ich lade dich zu meiner Geburtstagsparty ein!','Bạn đáp:',['Danke für die Einladung! Ich komme gern.','Danke für die Einladung! Ich gern komme.','Ich lade mich auch ein.','Geburtstag ist eingeladen.'],'Danke für + Akkusativ. Động từ ở vị trí 2: Ich komme gern.'],
+['A2','Chiến đấu ngữ pháp','Das ist das Auto ___ Vaters.','Genitiv:',['meines','meinem','meinen','meiner'],'der Vater → Genitiv: meines Vaters (thêm -s).'],
+['A2','Chiến đấu ngữ pháp','Am Morgen ziehe ich mich schnell ___.','Mặc quần áo:',['an','ein','auf','zu'],'sich anziehen = mặc đồ; sich ausziehen = cởi đồ.'],
+['A2','Tàu bị trễ','Der Zug hat leider 20 Minuten Verspätung.','Bạn hỏi lại:',['Erreiche ich dann noch meinen Anschluss?','Erreiche ich dann noch mein Anschluss?','Verspätung ist pünktlich?','Ich habe 20 Minuten Zug.'],'der Anschluss = chuyến nối tiếp; Akkusativ → meinen Anschluss.'],
+['B1','Chiến đấu ngữ pháp','Das Auto, ___ Motor kaputt ist, gehört mir.','Đại từ quan hệ sở hữu:',['dessen','deren','dem','das'],'das Auto (trung tính) → dessen Motor = cái xe mà động cơ của nó.'],
+['B1','Chiến đấu ngữ pháp','Er lernt viel, ___ er die Prüfung besteht.','Mục đích:',['damit','obwohl','sodass','weil'],'damit = để mà; động từ đứng cuối.'],
+['B1','Chiến đấu ngữ pháp','___ es regnet, gehen wir joggen.','Mặc dù:',['Obwohl','Trotz','Weil','Damit'],'obwohl + mệnh đề = mặc dù; trotz + Genitiv.'],
+['B1','Gọi tổng đài','Unser Techniker kann erst nächste Woche kommen.','Bạn muốn sớm hơn:',['Gibt es keinen früheren Termin? Es ist dringend.','Gibt es keinen frühen Termin früher?','Ich komme nächste Woche Techniker.','Dringend ist der Termin nicht.'],'früher (so sánh hơn) + đuôi tính từ: einen früheren Termin.'],
+['B1','Chiến đấu ngữ pháp','An deiner Stelle ___ ich zum Arzt gehen.','Khuyên nhủ:',['würde','werde','wurde','wäre'],'An deiner Stelle würde ich … = nếu là bạn, tôi sẽ …'],
+['B1','Chiến đấu ngữ pháp','Ich warte ___ den Bus.','Giới từ đi kèm:',['auf','für','an','um'],'warten auf + Akkusativ = chờ đợi.'],
+['B1','Chiến đấu ngữ pháp','Der Brief muss heute noch ___ werden.','Bị động với động từ khuyết thiếu:',['geschickt','schicken','schickt','geschickte'],'Modalverb + Partizip II + werden: muss geschickt werden.'],
+['B1','Thương lượng lương','Wir können Ihnen leider nur 2.800 Euro brutto anbieten.','Bạn muốn đàm phán:',['Könnten wir uns vielleicht in der Mitte treffen?','Könnten wir uns vielleicht in die Mitte treffen?','Ich biete Ihnen brutto.','Leider bin ich 2.800 Euro.'],'sich in der Mitte treffen = mỗi bên nhường một nửa.'],
+['B1','Chiến đấu ngữ pháp','Nachdem er gegessen ___, ging er spazieren.','Plusquamperfekt:',['hatte','hat','habe','hätte'],'nachdem + Plusquamperfekt (hatte gegessen) khi mệnh đề chính ở quá khứ.'],
+['B1','Chiến đấu ngữ pháp','Sie hat sowohl Deutsch ___ Englisch gelernt.','Liên từ kép:',['als auch','und auch','oder','noch'],'sowohl … als auch = cả … lẫn …'],
+['B1','Bàn về làm việc tại nhà','Was sind die Vor- und Nachteile vom Homeoffice?','Bạn nêu ý kiến:',['Einerseits spart man Zeit, andererseits fehlt der Kontakt zu Kollegen.','Einerseits spart man Zeit, andererseits der Kontakt fehlt.','Homeoffice ist Vorteil von mir.','Ich spare Homeoffice.'],'einerseits … andererseits = một mặt … mặt khác; động từ vẫn ở vị trí 2.'],
+['B1','Chiến đấu ngữ pháp','Es ist wichtig, regelmäßig Sport ___.','Infinitiv với zu:',['zu treiben','treiben','getrieben','zu getrieben'],'Es ist wichtig, … zu + Infinitiv (đứng cuối).'],
+['B1','Chiến đấu ngữ pháp','Die Frau, ___ ich das Buch gegeben habe, ist meine Nachbarin.','Đại từ quan hệ Dativ:',['der','die','denen','dem'],'geben jemandem → Dativ; die Frau → der.'],
+['B1','Xin nghỉ phép','Warum möchten Sie nächste Woche Urlaub nehmen?','Bạn giải thích:',['Meine Schwester heiratet, deshalb möchte ich nach Hause fliegen.','Meine Schwester heiratet, deshalb ich möchte nach Hause fliegen.','Weil Urlaub ist nächste Woche.','Ich nehme Urlaub, deshalb.'],'Sau deshalb, động từ đứng ngay vị trí 2: deshalb möchte ich …']
+];
+const LVE={
+A1:{op:'Tom',role:'the waiter',ds:'Chào hỏi, gọi món, giới thiệu bản thân',gi:'#fbfbf8',belt:'#16130f',skin:'#ffd0a8',hair:'#c46a2b',acc:'bowler',stache:1,shoe:'#16130f'},
+A2:{op:'Mrs Taylor',role:'the teacher',ds:'Thì quá khứ, hiện tại hoàn thành, so sánh',gi:'#1f9e9a',belt:'#16130f',skin:'#ffdcc0',hair:'#6b3b1f',acc:'bun',shoe:'#c8102e',glasses:1},
+B1:{op:'Officer Grant',role:'the customs officer',ds:'Câu điều kiện, mệnh đề quan hệ, bị động',gi:'#1d2b4f',belt:'#ffcc00',skin:'#f3c29a',hair:'#d98a3d',acc:'cap',shoe:'#16130f',stern:1}
+};
+const QE=[
+['A1','Gặp người mới','Hi! How are you?','Bạn đáp lại thế nào?',["I'm fine, thanks. And you?","I'm 20, thanks.","I am fine, and me?","Yes, I am."],'„How are you?“ hỏi thăm sức khỏe; đáp „I\'m fine, thanks. And you?“.'],
+['A1','Làm quen ở lớp học',"What's your name?",'Bạn trả lời:',['My name is Minh.','My name Minh.','I name is Minh.','Me name is Minh.'],'My name is … Không bỏ được động từ „is“.'],
+['A1','Ở quán cà phê','What would you like to drink?','Gọi đồ uống:',["I'd like a coffee, please.",'I like drink coffee.','I would like coffee drinking.','Yes, I would.'],'„I\'d like …, please“ = tôi muốn gọi … (lịch sự).'],
+['A1','Giới thiệu quê quán','Where are you from?','Bạn đến từ Việt Nam:',["I'm from Vietnam.","I'm come from Vietnam.",'I from Vietnam.',"I'm of Vietnam."],'be from hoặc come from, không dùng cả hai: „I\'m from“ hoặc „I come from“.'],
+['A1','Chiến đấu ngữ pháp','She ___ to school every day.','Chia động từ go:',['goes','go','going','is go'],'Hiện tại đơn, ngôi thứ ba số ít thêm -s/-es: she goes.'],
+['A1','Nói về gia đình','Do you have any brothers or sisters?','Bạn có một anh trai:',['Yes, I have one brother.','Yes, I has one brother.','Yes, I am one brother.','Yes, I have one brothers.'],'I → have (không phải has). one + danh từ số ít.'],
+['A1','Hỏi giờ trên phố','Excuse me, what time is it?','Bây giờ là 7 giờ 30:',["It's half past seven.","It's half seven past.","It's seven and half.","It's half to eight."],'7:30 = half past seven (quá 7 giờ nửa tiếng). Khác tiếng Đức „halb acht“!'],
+['A1','Chiến đấu ngữ pháp','There ___ two apples on the table.','Chọn động từ:',['are','is','be','am'],'There are + danh từ số nhiều; there is + số ít.'],
+['A1','Hỏi đường','Excuse me, where is the station?','Bạn chỉ đường:',['Go straight on and turn left.','The station is tired.','I went to station yesterday.','Left is an apple.'],'go straight on = đi thẳng, turn left/right = rẽ trái/phải.'],
+['A1','Hỏi sinh nhật','When is your birthday?','Sinh nhật bạn vào tháng 5:',["It's in May.","It's on May.","It's at May.","It's in the May."],'Tháng dùng „in“, ngày dùng „on“ (on 5th May), giờ dùng „at“.'],
+['A1','Chiến đấu ngữ pháp','I ___ a student.','Chia động từ to be:',['am','is','are','be'],'I am, you/we/they are, he/she/it is.'],
+['A1','Hỏi về khả năng','Can you swim?','Bạn biết bơi:',['Yes, I can.','Yes, I can swim it.','Yes, I swim can.','Yes, I do.'],'Câu hỏi với can → trả lời ngắn „Yes, I can / No, I can\'t“.'],
+['A1','Được mời uống trà','Would you like some tea?','Bạn muốn uống:',['Yes, please!',"You're welcome!",'I am tea.','Yes, you would.'],'„Yes, please“ = vâng, cho tôi. „You\'re welcome“ = không có chi.'],
+['A1','Chiến đấu ngữ pháp','He ___ like coffee.','Phủ định hiện tại đơn:',["doesn't","don't","isn't",'not'],'he/she/it → doesn\'t + động từ nguyên mẫu.'],
+['A1','Được cảm ơn','Thank you so much!','Bạn đáp lại:',["You're welcome.",'Yes, please.','Thank you too much.',"I'm welcome."],'Đáp lại lời cảm ơn: „You\'re welcome“ hoặc „No problem“.'],
+['A1','Chiến đấu ngữ pháp','This is ___ umbrella.','Chọn mạo từ:',['an','a','the a','some'],'umbrella bắt đầu bằng nguyên âm → an umbrella.'],
+['A2','Đi khám bác sĩ',"What's the matter?",'Bạn bị đau đầu từ hôm qua:',["I've had a headache since yesterday.",'I have a headache since yesterday.','I had a headache since yesterday.',"I'm headache since yesterday."],'Việc bắt đầu trong quá khứ, kéo dài đến giờ + since → hiện tại hoàn thành.'],
+['A2','Kể chuyện cuối tuần','What did you do last weekend?','Bạn đi thăm bà:',['I visited my grandma.','I visit my grandma yesterday.','I have visited my grandma last weekend.','I did visited my grandma.'],'last weekend là thời điểm đã qua → quá khứ đơn: visited.'],
+['A2','Chiến đấu ngữ pháp','I ___ to London last year.','Quá khứ của go:',['went','go','have gone','goed'],'go → went (bất quy tắc). last year → quá khứ đơn.'],
+['A2','Nhờ giúp đỡ','Could you help me?','Bạn đồng ý:',["Sure, what's up?",'Sure, I could helped.','Yes, I help to you.','No, you could.'],'„What\'s up?“ = có chuyện gì vậy? Sau could là động từ nguyên mẫu.'],
+['A2','Chiến đấu ngữ pháp','She is ___ than her sister.','So sánh hơn của tall:',['taller','more tall','tallest','the taller'],'Tính từ ngắn: thêm -er + than. tall → taller.'],
+['A2','Ở nhà hàng','Are you ready to order?','Bạn gọi món:',["Yes, I'll have the fish and chips, please.","Yes, I'm ready to orders.",'Yes, I will having the fish.','No, I order ready.'],'Gọi món: „I\'ll have …, please“.'],
+['A2','Nói về lý do học','Why are you learning English?','Bạn muốn đi du học:',['Because I want to study abroad.','Because I want study abroad.','Because want I to study abroad.','Why I want to study abroad.'],'want + to + động từ: want to study.'],
+['A2','Chiến đấu ngữ pháp',"I'm looking forward ___ you.",'Chọn dạng đúng:',['to seeing','to see','for seeing','seeing'],'look forward to + V-ing (to ở đây là giới từ).'],
+['A2','Gọi điện cho công ty','Can I speak to Mr Brown, please?','Bạn là lễ tân:',["Hold on, I'll put you through.","Yes, you can't speak him.",'He is telephoned now.','I put you through him to.'],'„put sb through“ = nối máy. „Hold on“ = xin chờ máy.'],
+['A2','Chiến đấu ngữ pháp','If it rains tomorrow, we ___ at home.','Câu điều kiện loại 1:',['will stay','would stay','stayed','stay will'],'If + hiện tại đơn, will + động từ nguyên mẫu.'],
+['A2','Làm quen hàng xóm','How long have you lived here?','Bạn sống ở đây 3 năm rồi:',['For three years.','Since three years.','Before three years.','Three years ago since.'],'for + khoảng thời gian; since + mốc thời gian (since 2023).'],
+['A2','Chiến đấu ngữ pháp','I ___ TV when the phone rang.','Hành động đang diễn ra bị cắt ngang:',['was watching','watched were','am watching','have watched'],'Quá khứ tiếp diễn (was watching) bị quá khứ đơn (rang) cắt ngang.'],
+['A2','Trong cửa hàng quần áo','Can I help you?','Bạn chỉ xem thôi:',["No thanks, I'm just looking.","No thanks, I'm just look.",'Yes, you can helping me.','No, I help you.'],'„I\'m just looking“ = tôi chỉ xem thôi.'],
+['A2','Chiến đấu ngữ pháp',"You ___ wear a seatbelt. It's the law.",'Bắt buộc theo luật:',['must',"mustn't","don't have to",'could'],'must = bắt buộc; mustn\'t = cấm; don\'t have to = không cần.'],
+['A2','Rủ đi xem phim','Do you fancy going to the cinema?','Bạn đồng ý:',['Great idea! What time shall we meet?',"I'm not fancy.",'Yes, I fancy to go.','Cinema is fancy, thanks.'],'fancy + V-ing = muốn làm gì (Anh-Anh). Đồng ý thì hỏi giờ hẹn.'],
+['A2','Chiến đấu ngữ pháp',"There isn't ___ milk left.",'Câu phủ định:',['any','some','many','a'],'Câu phủ định và câu hỏi dùng any; milk không đếm được nên không dùng many.'],
+['B1','Phỏng vấn xin việc','Why did you apply for this position?','Bạn trả lời:',['Because it would give me the chance to develop my skills.','Because I applied it for develop.','Because of I want money.','I apply you because good.'],'the chance to + động từ = cơ hội để làm gì. because + mệnh đề, because of + danh từ.'],
+['B1','Chiến đấu ngữ pháp','If I ___ more time, I would travel.','Câu điều kiện loại 2:',['had','have','would have','has'],'Điều không có thật ở hiện tại: If + quá khứ đơn, would + V.'],
+['B1','Chiến đấu ngữ pháp',"That's the man ___ car was stolen.",'Đại từ quan hệ:',['whose','who','which','whom'],'whose + danh từ = của người đó (xe của ông ấy).'],
+['B1','Chiến đấu ngữ pháp',"I'm used to ___ up early.",'be used to:',['getting','get','got','have got'],'be used to + V-ing = đã quen với. used to + V = đã từng.'],
+['B1','Khiếu nại dịch vụ','How can I help you?','Máy giặt bị hỏng:',["I'd like to complain about the broken washing machine.","I'd like to complain on the broken washing machine.",'I complain the washing machine.',"I'd like the washing machine broken complain."],'complain about sth = phàn nàn về điều gì.'],
+['B1','Chiến đấu ngữ pháp','The house ___ in 1990.','Bị động quá khứ:',['was built','built','was build','has built'],'Bị động quá khứ: was/were + V3. build → built.'],
+['B1','Thảo luận ý tưởng','What do you think of the idea?','Bạn thấy khá hay:',["I think it's quite a good idea.",'I think about it is good.',"I'm thinking it good.",'I think so of it.'],'think of = nghĩ gì về; trả lời „I think (that) …“.'],
+['B1','Chiến đấu ngữ pháp','She asked me where I ___.','Câu tường thuật:',['lived','did I live','do I live','living'],'Câu hỏi tường thuật không đảo ngữ và lùi thì: where I lived.'],
+['B1','Chiến đấu ngữ pháp','I wish I ___ speak French.','Ước điều không có thật:',['could','can','will','may'],'wish + quá khứ: I wish I could … (ước gì tôi có thể).'],
+['B1','Trong cuộc họp','Could you explain that in more detail?','Bạn trả lời:',["Of course. It's mainly about the costs.","Of course. It's mainly of the costs.",'I could explained.','No, detail is not explain.'],'„It\'s about …“ = vấn đề là về …'],
+['B1','Chiến đấu ngữ pháp','By the time we arrived, the film ___.','Việc xảy ra trước một việc quá khứ:',['had already started','has already started','already started','was already start'],'Quá khứ hoàn thành: had + V3, cho việc xảy ra trước một mốc quá khứ.'],
+['B1','Chiến đấu ngữ pháp',"It's time we ___ home.",'Cấu trúc It\'s time:',['went','go','going','gone'],'It\'s (high) time + chủ ngữ + quá khứ đơn = đã đến lúc làm gì.'],
+['B1','Chiến đấu ngữ pháp','The more you practise, the ___ you get.','Càng … càng …:',['better','good','best','more good'],'The + so sánh hơn …, the + so sánh hơn. good → better.'],
+['B1','Hàng xóm gõ cửa lúc 11 giờ đêm','Could you turn the music down a bit?','Bạn xin lỗi:',["Oh, sorry! I'll turn it down right away.","Oh, sorry! I'll turn down it right away.",'The music is downer.','Sorry, I turn it under.'],'Cụm động từ tách được: đại từ (it) phải nằm giữa: turn it down.'],
+['B1','Chiến đấu ngữ pháp','I forgot ___ the door.','Quên làm việc gì:',['to lock','locking','lock','to locking'],'forget to do = quên làm (chưa làm); forget doing = quên là đã làm.'],
+['B1','Chiến đấu ngữ pháp','Despite ___ tired, she kept working.','Sau despite:',['being','she was','be','to be'],'despite + danh từ / V-ing; muốn dùng mệnh đề thì dùng although.'],
+['A1','Ở siêu thị','Excuse me, where can I find the milk?','Bạn là nhân viên:',["It's over there, on the right.","It's over there, in the right.",'The milk is tired.','I find milk every day.'],'on the right / on the left = bên phải / bên trái.'],
+['A1','Chiến đấu ngữ pháp','I have two ___.','Số nhiều bất quy tắc:',['children','childs','child','childrens'],'child → children (không thêm -s).'],
+['A1','Hỏi tuổi','How old are you?','Bạn 22 tuổi:',["I'm 22 years old.",'I have 22 years.',"I'm 22 year old.",'I have 22 years old.'],"Tiếng Anh dùng be: I'm … years old (hoặc chỉ I'm 22)."],
+['A1','Chiến đấu ngữ pháp','___ you like pizza?','Trợ động từ:',['Do','Does','Are','Is'],'you → Do you …? (he/she → Does).'],
+['A1','Hỏi nghề nghiệp','What do you do?','Bạn là giáo viên:',["I'm a teacher.","I'm teacher.",'I do teacher.','I teach a teacher.'],"Nghề nghiệp cần a/an: I'm a teacher."],
+['A1','Chiến đấu ngữ pháp','They ___ playing football now.','Hiện tại tiếp diễn:',['are','is','am','be'],'they + are + V-ing.'],
+['A1','Hẹn gặp','Shall we meet on Monday?','Thứ Hai bạn bận:',["Sorry, I can't on Monday. How about Tuesday?","Sorry, I don't can on Monday.",'In Monday is not.','Monday is Tuesday.'],'„How about …?“ = … thì sao? dùng để gợi ý.'],
+['A1','Chiến đấu ngữ pháp','___ do you live? – In London.','Từ để hỏi:',['Where','Who','What','When'],'Hỏi nơi chốn: Where?'],
+['A1','Ở khách sạn','Can you spell your name, please?','Bạn đánh vần:',['Sure. N-G-U-Y-E-N.','Sure, my name is spell.','I can spelling.','Name is good, thanks.'],'spell = đánh vần.'],
+['A1','Chiến đấu ngữ pháp','This is my sister. ___ name is Lan.','Tính từ sở hữu:',['Her','His','She','Hers'],'Của cô ấy, đứng trước danh từ → her.'],
+['A1','Rủ đi chơi','Do you want to come to the cinema?','Bạn không có thời gian:',["Sorry, I don't have time.","Sorry, I haven't time to.",'I not have time.','Time is sorry.'],"Phủ định have: I don't have …"],
+['A1','Chiến đấu ngữ pháp','I go to work ___ bus.','Phương tiện:',['by','on the','with','in'],'by + phương tiện: by bus, by car, by train.'],
+['A1','Mua áo','How much is this T-shirt?','Bạn là người bán, giá 12 bảng:',["It's twelve pounds.","It's twenty pounds.","It's twelve pound.","It's cost twelve."],'twelve = 12 (twenty = 20). Số nhiều: pounds.'],
+['A1','Chiến đấu ngữ pháp','We ___ in Hanoi last year.','Quá khứ của be:',['were','was','are','been'],'we/you/they → were; I/he/she/it → was.'],
+['A2','Chiến đấu ngữ pháp',"I'm interested ___ music.",'Giới từ:',['in','on','at','for'],'be interested in = quan tâm, thích.'],
+['A2','Ở bưu điện',"I'd like to send this parcel to Vietnam.",'Bạn là nhân viên:',['Sure. Could you put it on the scale, please?','Sure. Could you put it in the scale, please?','Parcel is Vietnam.','I send you to Vietnam.'],'on the scale = lên cân.'],
+['A2','Chiến đấu ngữ pháp','Have you ever ___ sushi?','Hiện tại hoàn thành:',['eaten','ate','eat','eating'],'Have you ever + V3: eat → ate → eaten.'],
+['A2','Chiến đấu ngữ pháp','When I was a child, I ___ swim.','Quá khứ của can:',["couldn't","can't","didn't can","wasn't"],"can → could; phủ định couldn't."],
+['A2','Thuê nhà','How much is the rent?','Bạn là chủ nhà:',["It's £650 a month, including bills.","It's £650 for month, include bills.",'The rent lives here.','I rent 650 high.'],'a month = mỗi tháng; including bills = đã gồm điện nước.'],
+['A2','Chiến đấu ngữ pháp','This is the ___ film I have ever seen.','So sánh nhất:',['best','better','most good','goodest'],'good → better → the best.'],
+['A2','Chiến đấu ngữ pháp','I think ___ you are right.','Liên từ:',['that','what','if','which'],'think that + mệnh đề = nghĩ rằng.'],
+['A2','Ở hiệu thuốc','Have you got anything for a sore throat?','Dược sĩ trả lời:',['Yes, try these. Take one three times a day.','Yes, try these. Take one three time in day.','No, I have throat.','Sore throat is anything.'],'three times a day = ba lần mỗi ngày.'],
+['A2','Chiến đấu ngữ pháp','I ___ live in Hue, but now I live in Hanoi.','Thói quen trong quá khứ:',['used to','use to','am used to','was used'],'used to + V = đã từng (nay không còn).'],
+['A2','Chiến đấu ngữ pháp','Can you call ___ tomorrow?','Đại từ tân ngữ:',['me','I','my','mine'],'Sau động từ dùng đại từ tân ngữ: me.'],
+['A2','Được mời sinh nhật',"I'm having a birthday party on Saturday. Can you come?",'Bạn đáp:',["Thanks for inviting me! I'd love to.","Thanks for invite me! I love to.",'I invite me too.','Birthday is invited.'],"thanks for + V-ing. I'd love to = mình rất muốn."],
+['A2','Chiến đấu ngữ pháp','She has lived here ___ 2019.','for hay since:',['since','for','from','ago'],'since + mốc thời gian (2019); for + khoảng thời gian.'],
+['A2','Chiến đấu ngữ pháp','You look tired. You ___ go to bed early.','Lời khuyên:',['should',"shouldn't",'must to','ought'],'should + V = nên. ought phải đi với to.'],
+['A2','Tàu bị trễ','The train is delayed by 20 minutes.','Bạn hỏi lại:',['Will I still make my connection?','Will I still make my connect?','Delayed is on time?','I have 20 minutes train.'],'make a connection = kịp chuyến nối tiếp.'],
+['B1','Chiến đấu ngữ pháp','He studies hard ___ he can pass the exam.','Mục đích:',['so that','although','because of','unless'],'so that + mệnh đề = để mà.'],
+['B1','Chiến đấu ngữ pháp','___ it was raining, we went jogging.','Mặc dù:',['Although','Despite','Because','So'],'although + mệnh đề; despite + danh từ hoặc V-ing.'],
+['B1','Gọi tổng đài','Our technician can only come next week.','Bạn muốn sớm hơn:',["Isn't there an earlier appointment? It's urgent.","Isn't there a more early appointment? It's urgent.",'I come next week technician.',"Urgent isn't the appointment."],'early → earlier (không dùng more early).'],
+['B1','Chiến đấu ngữ pháp','If I ___ you, I would see a doctor.','Lời khuyên:',['were','am','will be','be'],'If I were you … = nếu tôi là bạn (were cho mọi ngôi).'],
+['B1','Chiến đấu ngữ pháp',"I'm waiting ___ the bus.",'Giới từ:',['for','on','to','at'],'wait for = chờ đợi.'],
+['B1','Chiến đấu ngữ pháp','The letter must ___ today.','Bị động với động từ khuyết thiếu:',['be sent','sent','be send','being sent'],'modal + be + V3: must be sent.'],
+['B1','Thương lượng lương','We can only offer you £28,000 a year.','Bạn muốn đàm phán:',['Could we perhaps meet halfway?','Could we perhaps meet in halfway?',"I'm offering you a year.",'Sorry, I am £28,000.'],'meet halfway = mỗi bên nhường một nửa.'],
+['B1','Chiến đấu ngữ pháp','After he ___ dinner, he went for a walk.','Quá khứ hoàn thành:',['had had','has had','have','had having'],'Việc xảy ra trước một việc quá khứ: had + V3 (had had = đã ăn).'],
+['B1','Chiến đấu ngữ pháp','She speaks ___ English and French.','Liên từ kép:',['both','either','neither','also'],'both … and … = cả … lẫn …'],
+['B1','Bàn về làm việc tại nhà','What are the pros and cons of working from home?','Bạn nêu ý kiến:',['On the one hand, you save time; on the other hand, you miss your colleagues.','On one hand you save time, in other hand you miss colleagues.','Working from home is pro of me.','I save home.'],'On the one hand … on the other hand = một mặt … mặt khác.'],
+['B1','Chiến đấu ngữ pháp',"It's important ___ exercise regularly.",'Sau tính từ:',['to','for','that','of'],"It's + tính từ + to V: It's important to exercise."],
+['B1','Chiến đấu ngữ pháp','The woman ___ I gave the book to is my neighbour.','Đại từ quan hệ:',['who','which','whose','what'],'Chỉ người: who (hoặc whom, that).'],
+['B1','Xin nghỉ phép','Why do you want to take next week off?','Bạn giải thích:',["My sister's getting married, so I'd like to fly home.",'My sister marries, so I like fly home.','Because holiday is next week.','I take off, so.'],'Hiện tại tiếp diễn cho kế hoạch đã định: is getting married.'],
+['B1','Chiến đấu ngữ pháp',"You'd better ___ now, or you'll miss the train.",'had better:',['leave','to leave','leaving','left'],'had better + V nguyên mẫu = tốt hơn hết là.']
+];
+const TX={
+de:{title:'Deutsch Duell',lang:'tiếng Đức',says:'sagt',ph:['Wumm!','Zack!','Bumm!','Peng!','Krach!'],eh:['Autsch!','Aua!','Falsch!'],ok:['Richtig! Trúng đòn!','Sehr gut! Đòn đẹp!','Genau! Đánh tiếp!'],end:['K.O.! Sieg!','K.O. … Verloren','Unentschieden','Sieg nach Punkten!','Niederlage nach Punkten'],perfect:'Ausgezeichnet!'},
+en:{title:'English Duel',lang:'tiếng Anh',says:'says',ph:['Bam!','Pow!','Whack!','Boom!','Wham!'],eh:['Ouch!','Oops!','Wrong!'],ok:['Correct! Trúng đòn!','Nice one! Đòn đẹp!','Spot on! Đánh tiếp!'],end:['K.O.! You win!','K.O. … You lose','Draw','Win on points!','Lost on points'],perfect:'Excellent!'}
+};
+let LV=LVD,Q=QD,LANG='de';
+const L='ABCD';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+function fighter(c){
+  const K='#16130f',O=`stroke="${K}" stroke-width="3.5" stroke-linejoin="round"`;
+  const hair={
+    band:`<path d="M22 62 q-2 -40 40 -44 q34 -2 44 30 l-8 -4 l2 10 l-12 -10 l-2 10 l-12 -12 l-4 10 l-10 -12 l-6 12 l-8 -10 l-6 16 z" fill="${c.hair}" ${O}/>
+      <path d="M20 56 q42 -16 86 -2" stroke="#d7261e" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M22 56 q-14 4 -20 16 M22 56 q-16 -6 -22 2" stroke="#d7261e" stroke-width="6" fill="none" stroke-linecap="round"/>`,
+    chef:`<path d="M24 60 q4 -30 38 -32 q34 0 42 30 q-20 -10 -40 -10 q-22 0 -40 12z" fill="${c.hair}" ${O}/>
+      <path d="M30 34 q-14 -24 8 -28 q8 -16 26 -6 q18 -10 26 6 q22 2 10 28z" fill="#fff" ${O}/><rect x="30" y="28" width="62" height="12" rx="3" fill="#fff" ${O}/>
+      <path d="M44 14 q6 -6 14 -2" stroke="#d9d4c7" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+    cap:`<path d="M22 64 q2 -30 40 -32 q36 0 44 32 q-10 -8 -20 -6 q-24 -6 -44 0z" fill="${c.hair}" ${O}/>
+      <path d="M22 44 q38 -40 82 -4 l2 10 h-86z" fill="#24366b" ${O}/><rect x="20" y="44" width="86" height="9" fill="#ffcc00" ${O}/>
+      <path d="M100 48 h18 q4 8 -6 9 h-14z" fill="${K}"/><circle cx="62" cy="30" r="5" fill="#ffcc00" ${O}/>`,
+    bun:`<circle cx="34" cy="26" r="15" fill="${c.hair}" ${O}/><path d="M20 70 q-4 -46 42 -48 q42 2 44 40 q-16 -18 -40 -16 q-24 0 -46 24z" fill="${c.hair}" ${O}/>
+      <path d="M40 30 q20 -8 38 -2" stroke="#fff" stroke-width="3" opacity=".5" fill="none" stroke-linecap="round"/>`,
+    bowler:`<path d="M24 66 q2 -30 40 -32 q36 0 44 32 q-20 -10 -42 -10 q-22 0 -42 10z" fill="${c.hair}" ${O}/><path d="M36 42 q0 -32 28 -32 q28 0 28 32z" fill="#16130f"/><rect x="36" y="34" width="56" height="7" fill="#8a1c1c"/><ellipse cx="64" cy="43" rx="44" ry="7" fill="#16130f"/><path d="M48 22 q8 -6 18 -4" stroke="#fff" stroke-width="3" opacity=".35" fill="none" stroke-linecap="round"/>`,
+    pony:`<path d="M24 66 q-18 22 -14 52 q8 -6 12 -2 q2 -26 10 -40z" fill="${c.hair}" ${O}/><path d="M20 66 q0 -46 44 -46 q40 2 42 40 q-14 -12 -26 -8 q-6 -10 -16 -8 q-4 10 -20 10 q-12 4 -24 12z" fill="${c.hair}" ${O}/>
+      <path d="M16 54 l-14 -10 l2 22z M16 54 l12 -16 l4 20z" fill="#ff5c8a" ${O}/><circle cx="18" cy="56" r="6" fill="#ff5c8a" ${O}/><path d="M44 30 q16 -8 34 -4" stroke="#fff" stroke-width="3" opacity=".45" fill="none" stroke-linecap="round"/>`,
+    curly:`<g fill="${c.hair}" ${O}><circle cx="30" cy="50" r="13"/><circle cx="42" cy="34" r="14"/><circle cx="62" cy="26" r="15"/><circle cx="82" cy="30" r="14"/><circle cx="98" cy="44" r="12"/><circle cx="26" cy="68" r="10"/></g>
+      <path d="M50 26 q8 -6 18 -2" stroke="#fff" stroke-width="3" opacity=".4" fill="none" stroke-linecap="round"/>`,
+    cat:`<path d="M26 44 l-6 -34 l30 16z M102 44 l6 -34 l-30 16z" fill="${c.gi}" ${O}/><path d="M28 36 l-3 -18 l14 9z M100 36 l3 -18 l-14 9z" fill="#ffb3c4"/>
+      <path d="M18 82 q-6 -60 46 -62 q52 2 46 62 q-6 -30 -46 -32 q-40 2 -46 32z" fill="${c.gi}" ${O}/><path d="M40 30 q20 -8 40 -2" stroke="#fff" stroke-width="3" opacity=".5" fill="none" stroke-linecap="round"/>`
+  }[c.acc]||'';
+  const glasses=c.glasses?`<g fill="none" stroke="${K}" stroke-width="3"><circle cx="56" cy="76" r="12"/><circle cx="86" cy="76" r="12"/><path d="M68 74 q3 -3 6 0 M44 74 l-14 -4"/></g>`:'';
+  const stache=c.stache?`<path d="M58 92 q6 -8 13 -2 q7 -6 13 2 q-6 6 -13 1 q-7 5 -13 -1z" fill="${c.hair}" ${O}/>`:'';
+  const brows=c.stern?`<path d="M47 60 l14 3 M79 63 l14 -3" stroke="${K}" stroke-width="3.5" stroke-linecap="round"/>`:`<path d="M48 61 q7 -4 14 0 M78 61 q7 -4 14 0" stroke="${K}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+  const eye=(x)=>`<ellipse cx="${x}" cy="76" rx="7.5" ry="9.5" fill="${K}"/><circle cx="${x+2.5}" cy="72" r="3.2" fill="#fff"/><circle cx="${x-2.5}" cy="80" r="1.5" fill="#fff"/>`;
+  return `<svg viewBox="0 0 120 200" aria-hidden="true">
+  <ellipse cx="60" cy="194" rx="40" ry="6" fill="#000" opacity=".22"/>
+  <g stroke-linecap="round" fill="none">
+   <path d="M48 150 L40 182" stroke="${K}" stroke-width="22"/><path d="M48 150 L40 182" stroke="${c.gi}" stroke-width="15"/>
+   <path d="M72 150 L80 182" stroke="${K}" stroke-width="22"/><path d="M72 150 L80 182" stroke="${c.gi}" stroke-width="15"/>
+  </g>
+  <path d="M24 192 q0 -14 16 -14 q12 0 12 14z" fill="${c.shoe}" ${O}/><path d="M70 192 q0 -14 14 -14 q16 0 16 14z" fill="${c.shoe}" ${O}/>
+  <path d="M30 184 q4 -4 10 -4" stroke="#fff" stroke-width="2.5" opacity=".5" fill="none" stroke-linecap="round"/>
+  <g stroke-linecap="round" fill="none"><path d="M46 124 L28 142" stroke="${K}" stroke-width="19"/><path d="M46 124 L28 142" stroke="${c.gi}" stroke-width="12"/></g>
+  <circle cx="26" cy="144" r="11" fill="#e8463a" ${O}/>
+  <path d="M38 156 q-4 -44 22 -46 q26 2 22 46 q-22 6 -44 0z" fill="${c.gi}" ${O}/>
+  <path d="M46 120 q-4 14 -2 30" stroke="#fff" stroke-width="3" opacity=".45" fill="none" stroke-linecap="round"/>
+  <path d="M50 112 L60 130 L70 112z" fill="${c.skin}" ${O}/>
+  <rect x="38" y="138" width="44" height="9" rx="3" fill="${c.belt}" ${O}/><path d="M60 146 l-6 12 M62 146 l6 12" stroke="${K}" stroke-width="5" stroke-linecap="round"/><path d="M60 146 l-6 12 M62 146 l6 12" stroke="${c.belt}" stroke-width="2.5" stroke-linecap="round"/>
+  <g stroke-linecap="round" fill="none"><path d="M76 124 L98 116" stroke="${K}" stroke-width="19"/><path d="M76 124 L98 116" stroke="${c.gi}" stroke-width="12"/></g>
+  <circle cx="102" cy="114" r="13" fill="#e8463a" ${O}/><path d="M95 108 q6 -5 12 0" stroke="#fff" stroke-width="3" opacity=".6" fill="none" stroke-linecap="round"/>
+  <circle cx="20" cy="80" r="9" fill="${c.skin}" ${O}/>
+  <circle cx="64" cy="72" r="44" fill="${c.skin}" ${O}/>
+  <path d="M30 92 q10 22 40 22" stroke="#000" stroke-width="6" opacity=".07" fill="none" stroke-linecap="round"/>
+  ${hair}
+  <g class="fn">${brows}${eye(58)}${eye(86)}<path d="M64 96 q8 8 16 0" stroke="${K}" stroke-width="3.5" fill="none" stroke-linecap="round"/></g>
+  <g class="fa"><path d="M47 62 l15 5 M79 67 l15 -5" stroke="${K}" stroke-width="4" stroke-linecap="round"/>${eye(58)}${eye(86)}<path d="M60 94 q12 2 24 0 q-2 12 -12 12 q-10 0 -12 -12z" fill="#7a1f1a" ${O}/><path d="M64 95 h16" stroke="#fff" stroke-width="3"/></g>
+  <g class="fh"><path d="M50 70 l12 6 l-12 6 M94 70 l-12 6 l12 6" stroke="${K}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M62 100 q4 -6 8 0 q4 6 8 0 q4 -6 8 0" stroke="${K}" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M100 54 q4 8 0 12 q-4 -4 0 -12z" fill="#8fd3ff" stroke="${K}" stroke-width="2"/></g>
+  <ellipse cx="48" cy="92" rx="8" ry="5" fill="#ff7b7b" opacity=".55"/><ellipse cx="98" cy="92" rx="6" ry="5" fill="#ff7b7b" opacity=".55"/>
+  ${stache}${glasses}
+ </svg>`;
+}
+const HEROES={
+minh:{nm:'Minh',tag:'Võ sĩ băng đô',gi:'#1e7fe0',belt:'#16130f',skin:'#ffd3ae',hair:'#2a211b',acc:'band',shoe:'#ffffff'},
+linh:{nm:'Linh',tag:'Đuôi ngựa nơ hồng',gi:'#ff7aa8',belt:'#16130f',skin:'#ffdcc0',hair:'#3b2418',acc:'pony',shoe:'#ffffff'},
+tuan:{nm:'Tuấn',tag:'Tóc xoăn, mắt kính',gi:'#ff8a1f',belt:'#16130f',skin:'#e9b48c',hair:'#1c1410',acc:'curly',shoe:'#1e7fe0',glasses:1},
+meo:{nm:'Mèo Mun',tag:'Mũ tai mèo',gi:'#ffcc00',belt:'#d7261e',skin:'#ffe0c4',hair:'#16130f',acc:'cat',shoe:'#16130f'}
+};
+let HERO=store.get('dd-hero','minh');if(!HEROES[HERO])HERO='minh';
+function setHero(){const h=HEROES[HERO];$('pf').innerHTML=fighter(h);$('pn').textContent=h.nm}
+setHero();
+
+let S={lv:'A1',phase:'menu'},timer=null,actx=null,TL=store.get('dd-tl',8)===5?5:8;
+const bk=()=>LANG+'-'+S.lv+'-'+TL+'s';
+LANG=store.get('dd-lang','de')==='en'?'en':'de';
+function setLang(){LV=LANG==='en'?LVE:LVD;Q=LANG==='en'?QE:QD;$('berlin').style.display=LANG==='en'?'none':'';$('london').style.display=LANG==='en'?'':'none'}
+setLang();
+const best=store.get('dd-best',{});
+
+function beep(f,d,type){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.type=type||'square';o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(Math.max(40,f/3),actx.currentTime+d);g.gain.value=.06;g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+d)}catch(e){}}
+
+function setOpp(){
+  const o=LV[S.lv];
+  $('en').textContent=o.op;$('es').textContent=o.role+' · '+S.lv;
+  $('ef').innerHTML=fighter(o);
+}
+function hp(){
+  const p=Math.max(0,S.php),e=Math.max(0,S.ehp);
+  $('ph').style.width=p+'%';$('pb').style.width=p+'%';$('eh').style.width=e+'%';$('eb').style.width=e+'%';
+  $('ph').classList.toggle('low',p<=30);$('eh').classList.toggle('low',e<=30);
+}
+function resetFx(){for(const id of['pf','ef']){$(id).className='fx idle'}}
+
+function menu(){
+  stopT();S={lv:S.lv||'A1',phase:'menu'};S.php=100;S.ehp=100;hp();setOpp();resetFx();$('clock').textContent=TL;$('clock').classList.remove('warn');
+  $('pw').innerHTML=`<h1>${TX[LANG].title}</h1>
+  <p class="lead">Đối thủ tấn công bằng một câu ${TX[LANG].lang}. Chọn đáp án đúng để tung đòn, chọn sai hoặc hết giờ thì bị đánh. Mỗi hiệp 5–10 câu. Phải trả lời thật nhanh!</p>
+  <div class="spd" role="group" aria-label="Ngôn ngữ"><span>Ngôn ngữ:</span>${[['de','Tiếng Đức'],['en','Tiếng Anh']].map(([k,t])=>`<button id="lang-${k}" data-lang="${k}" aria-pressed="${k===LANG}">${t}</button>`).join('')}</div>
+  <div class="heroes" role="group" aria-label="Chọn nhân vật">${Object.entries(HEROES).map(([k,h])=>`<button id="h-${k}" data-h="${k}" aria-pressed="${k===HERO}" aria-label="${esc(h.nm)}"><span class="av">${fighter(h)}</span><span><b>${esc(h.nm)}</b><small>${esc(h.tag)}</small></span></button>`).join('')}</div>
+  <div class="spd" role="group" aria-label="Thời gian mỗi câu"><span>Thời gian mỗi câu:</span>${[8,5].map(t=>`<button id="tl-${t}" data-tl="${t}" aria-pressed="${t===TL}">${t} giây${t===5?' · khó':''}</button>`).join('')}</div>
+  <div class="lv" role="group" aria-label="Chọn cấp độ">${Object.entries(LV).map(([k,o])=>`<button id="lv-${k}" data-lv="${k}" aria-pressed="${k===S.lv}"><span class="big">${k}</span><span class="op">${esc(o.op)}, ${esc(o.role)}</span><span class="ds">${esc(o.ds)}</span><span class="ds">${best[LANG+'-'+k+'-'+TL+'s']!=null?'Kỷ lục ('+TL+' giây): '+best[LANG+'-'+k+'-'+TL+'s']+' điểm':'Chưa đấu'}</span></button>`).join('')}</div>
+  <div class="row"><button class="btn" id="go">Vào trận ▶</button><span class="note">Phím tắt: A–D hoặc 1–4 để chọn, Enter để đi tiếp.</span></div>`;
+  $('pw').querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{S.lv=b.dataset.lv;menu()});
+  $('go').onclick=start;
+  $('pw').querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;store.set('dd-lang',LANG);setLang();menu()});
+  $('pw').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{HERO=b.dataset.h;store.set('dd-hero',HERO);setHero();menu()});
+  $('pw').querySelectorAll('[data-tl]').forEach(b=>b.onclick=()=>{TL=+b.dataset.tl;store.set('dd-tl',TL);menu()});
+}
+
+function start(){
+  const pool=Q.map((q,i)=>i).filter(i=>Q[i][0]===S.lv);
+  const n=5+(Math.random()*6|0);
+  const seen=store.get('dd-seen',{}),sk=LANG+S.lv;let sn=(seen[sk]||[]).filter(i=>pool.includes(i));if(pool.length-sn.length<n)sn=[];const pick=shuf(pool.filter(i=>!sn.includes(i))).concat(shuf(sn)).slice(0,n);seen[sk]=sn.concat(pick);store.set('dd-seen',seen);
+  S={lv:S.lv,phase:'q',qs:pick.map(i=>({i,o:shuf([0,1,2,3])})),k:0,php:100,ehp:100,streak:0,res:[],score:0};
+  S.pd=Math.ceil(100/Math.ceil(n*.8));S.ed=25;
+  setOpp();resetFx();hp();ask();
+}
+
+function prog(){return `<div class="prog" aria-label="Tiến độ">${S.qs.map((q,j)=>`<i class="${S.res[j]===true?'y':S.res[j]===false?'n':j===S.k?'c':''}"></i>`).join('')}</div>`}
+
+function ask(){
+  const q=S.qs[S.k],d=Q[q.i],o=LV[S.lv];
+  S.phase='q';S.t=TL;
+  $('pw').innerHTML=`<p class="sit"><span class="tag">Câu ${S.k+1}/${S.qs.length}</span>${esc(d[1])}${prog()}</p>
+  <div class="bub"><div class="who">${esc(o.op)} ${TX[LANG].says}:</div><p class="de">${esc(d[2])}</p><p class="ask">${esc(d[3])}</p></div>
+  <div class="ans">${q.o.map((oi,j)=>`<button id="a${j}" data-j="${j}"><span class="k">${L[j]}</span><span>${esc(d[4][oi])}</span></button>`).join('')}</div>
+  <div id="fbx"></div>`;
+  $('pw').querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>answer(+b.dataset.j));
+  startT();
+}
+
+function startT(){
+  stopT();const c=$('clock');c.textContent=S.t;c.classList.remove('warn');
+  timer=setInterval(()=>{S.t--;c.textContent=Math.max(0,S.t);c.classList.toggle('warn',S.t<=3);if(S.t<=3&&S.t>0)beep(880,.05,'sine');if(S.t<=0)answer(-1)},1000);
+}
+function stopT(){clearInterval(timer);timer=null}
+
+function pow(target,txt,sub){
+  const st=$('stage'),r=$(target).getBoundingClientRect(),sr=st.getBoundingClientRect(),el=document.createElement('div');
+  el.className='pow';el.innerHTML=esc(txt)+(sub?`<small>${esc(sub)}</small>`:'');
+  el.style.left=Math.max(4,Math.min(sr.width-180,r.left-sr.left+r.width*.1))+'px';el.style.top=(r.top-sr.top+r.height*.12)+'px';
+  st.appendChild(el);setTimeout(()=>el.remove(),950);
+}
+function anim(att,def,txt,sub){
+  const a=$(att),d=$(def);a.classList.remove('idle','atk');d.classList.remove('hit');void a.offsetWidth;
+  a.classList.add('atk');d.classList.add('hit');
+  setTimeout(()=>{pow(def,txt,sub);beep(att==='pf'?220:140,.25)},220);
+  setTimeout(()=>{a.classList.remove('atk');d.classList.remove('hit');if(S.php>0)$('pf').classList.add('idle');if(S.ehp>0)$('ef').classList.add('idle')},700);
+}
+
+function answer(j){
+  if(S.phase!=='q')return;stopT();S.phase='fb';
+  const q=S.qs[S.k],d=Q[q.i],right=q.o.indexOf(0),ok=j===right;
+  S.res[S.k]=ok;q.pick=j;
+  $('pw').querySelectorAll('[data-j]').forEach(b=>{const x=+b.dataset.j;b.disabled=true;b.classList.add(x===right?'ok':x===j?'bad':'dim')});
+  let head;
+  if(ok){
+    S.streak++;const bonus=S.streak>=3?6:S.streak===2?3:0,dmg=S.pd+bonus;
+    S.ehp-=dmg;S.score+=100+bonus*10+Math.round(S.t*100/TL);
+    anim('pf','ef',TX[LANG].ph[Math.random()*5|0],'-'+dmg);
+    if(S.streak>=2){const c=document.createElement('div');c.className='combo';c.textContent='Combo x'+S.streak;$('stage').appendChild(c);setTimeout(()=>c.remove(),1150)}
+    head=TX[LANG].ok[Math.random()*3|0];
+  }else{
+    S.streak=0;S.php-=S.ed;
+    anim('ef','pf',TX[LANG].eh[Math.random()*3|0],'-'+S.ed);
+    head=j<0?'Hết giờ! Bị đánh trúng.':'Sai rồi! Bị phản đòn.';
+  }
+  setTimeout(hp,260);
+  const over=S.ehp<=0||S.php<=0||S.k>=S.qs.length-1;
+  if(over)setTimeout(()=>{if(S.ehp<=0)$('ef').className='fx ko';if(S.php<=0)$('pf').className='fx ko'},720);
+  $('pw').querySelector('.prog').outerHTML=prog();
+  $('fbx').innerHTML=`<div class="fb"><div><h3>${esc(head)}</h3><p>${ok?'':'Đáp án đúng: <b>'+esc(d[4][0])+'</b>. '}${esc(d[5])}</p></div><button class="btn" id="nx">${over?'Xem kết quả':'Câu tiếp'} →</button></div>`;
+  $('nx').onclick=next;$('nx').focus({preventScroll:true});
+}
+
+function next(){
+  if(S.phase!=='fb')return;
+  if(S.ehp<=0||S.php<=0||S.k>=S.qs.length-1)return end();
+  S.k++;ask();
+}
+
+function end(){
+  S.phase='end';stopT();
+  const n=S.qs.length,c=S.res.filter(x=>x).length,win=S.ehp<=0||(S.php>0&&S.php>S.ehp),draw=S.php>0&&S.ehp>0&&S.php===S.ehp;
+  const E=TX[LANG].end,title=S.ehp<=0?E[0]:S.php<=0?E[1]:draw?E[2]:win?E[3]:E[4];
+  if(win)S.score+=Math.max(0,S.php)*5;
+  const isBest=best[bk()]==null||S.score>best[bk()];if(isBest){best[bk()]=S.score;store.set('dd-best',best)}
+  const wrong=S.qs.map((q,j)=>({q,j})).filter(x=>S.res[x.j]===false);
+  const skipped=S.qs.length-S.res.length;
+  const lvKeys=Object.keys(LV),nextLv=lvKeys[lvKeys.indexOf(S.lv)+1];
+  $('pw').innerHTML=`<div class="res"><h2>${esc(title)}</h2>
+  <div class="stats"><div><b>${c}/${S.res.length}</b><span>câu đúng${skipped?' (đối thủ gục trước '+skipped+' câu)':''}</span></div><div><b>${S.score}</b><span>${isBest?'điểm · kỷ lục mới!':'điểm · kỷ lục '+best[bk()]}</span></div><div><b>${Math.max(0,S.php)}%</b><span>máu còn lại</span></div></div>
+  ${wrong.length?`<div class="rev">${wrong.map(({q})=>{const d=Q[q.i];return `<div><div class="q">${esc(d[2])}</div><div class="c">✓ ${esc(d[4][0])}</div><div class="x">${q.pick>=0?'Bạn chọn: '+esc(d[4][q.o[q.pick]])+' · ':'Hết giờ · '}${esc(d[5])}</div></div>`}).join('')}</div>`:`<p style="color:#fff;font-weight:600">Không sai câu nào. ${TX[LANG].perfect}</p>`}
+  <div class="row"><button class="btn" id="again">Đấu lại ${esc(S.lv)}</button>${win&&nextLv?`<button class="btn" id="up">Lên ${nextLv}: ${esc(LV[nextLv].op)} ▶</button>`:''}<button class="btn ghost" id="home">Chọn cấp độ</button></div></div>`;
+  $('again').onclick=start;$('home').onclick=menu;
+  if($('up'))$('up').onclick=()=>{S.lv=nextLv;start()};
+  beep(win?660:110,.6,'triangle');
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=e.key.toLowerCase();
+  if(S.phase==='q'){const i='abcd'.indexOf(k)>=0?'abcd'.indexOf(k):'1234'.indexOf(k);if(i>=0){e.preventDefault();answer(i)}}
+  else if(S.phase==='fb'&&k==='enter'){e.preventDefault();next()}
+});
+
+window.claude?.hot?.snapshot?.(()=>({lv:S.lv,tl:TL,hero:HERO,lang:LANG}));
+const boot=d=>{if(d&&(d.lang==='de'||d.lang==='en')){LANG=d.lang;setLang()}if(d&&LV[d.lv])S.lv=d.lv;if(d&&(d.tl===5||d.tl===8))TL=d.tl;if(d&&HEROES[d.hero]){HERO=d.hero;setHero()}menu()};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}</script>
+</body>
+</html>
