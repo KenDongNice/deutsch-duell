@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <title>Deutsch &amp; English Duel</title>
-<meta name="claude:search" content="Game đối kháng học tiếng Đức và tiếng Anh: hai võ sĩ hoạt hình đầu to đấu nhau trên phố Berlin hoặc London. Đối thủ nói một câu trong một tình huống, người chơi chọn A, B, C hoặc D trong 8 hoặc 5 giây; đúng thì tung đòn, sai thì bị đánh mất máu. Chọn một trong bốn nhân vật, bốn cấp độ A1, A2, B1, B2 với 30 câu mỗi cấp, mỗi hiệp 10, 15 hoặc 20 câu, có combo và giải thích ngữ pháp. Giống quiz kết hợp game đánh nhau arcade.">
+<meta name="claude:search" content="Game đối kháng học tiếng Đức và tiếng Anh: hai võ sĩ hoạt hình đầu to đấu nhau trên phố Berlin hoặc London. Đối thủ nói một câu trong một tình huống, người chơi chọn A, B, C hoặc D trong 8 hoặc 5 giây; đúng thì tung đòn, sai thì bị đánh mất máu. Chọn một trong bốn nhân vật, bốn cấp độ A1, A2, B1, B2 với 30 câu mỗi cấp, mỗi hiệp 10, 15 hoặc 20 câu, có combo, giải thích ngữ pháp và bảng xếp hạng chung. Giống quiz kết hợp game đánh nhau arcade.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -141,6 +141,29 @@ h1{font:800 clamp(32px,5vw,48px)/1.05 "Baloo 2",sans-serif;color:#fff;margin:0;l
 .stats div{background:var(--paper);border:3px solid var(--ink);border-radius:10px;padding:8px 14px}
 .stats b{display:block;font:800 26px/1 "Baloo 2",sans-serif}
 .stats span{font-size:13px;color:var(--mut)}
+.lbox{background:var(--paper);border:3px solid var(--ink);border-radius:12px;padding:14px 16px;margin:4px 0 14px}
+.lbox h3,#lbd h2{font:800 22px/1.1 "Baloo 2",sans-serif;margin:0 0 8px}
+.lsend label{display:block;font-weight:700;font-size:14px;margin-bottom:4px}
+.lrow{display:flex;gap:10px;flex-wrap:wrap}
+.lrow input{flex:1 1 180px;font:600 16px/1.2 "Be Vietnam Pro",sans-serif;padding:10px 12px;border:3px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);min-height:48px}
+.lrow input:focus{outline:3px solid var(--gold);outline-offset:1px}
+.lmsg{font-size:14px;color:var(--mut);margin:6px 0 0;min-height:1.2em}
+.lb{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}
+.lb li{display:grid;grid-template-columns:2.2em 34px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:4px 8px;border-radius:8px}
+.lb li:nth-child(odd){background:#f3ecdc}
+.lb li.me{background:var(--gold);font-weight:700}
+.lb .rk{font:800 18px/1 "Baloo 2",sans-serif;text-align:right}
+.lb li:nth-child(-n+3) .rk{color:var(--red)}
+.lb .av{width:34px;height:40px;overflow:hidden}.lb .av svg{width:34px;height:57px}
+.lb .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb .sc{font:800 18px/1 "Baloo 2",sans-serif;font-variant-numeric:tabular-nums;text-align:right}
+.lb .cc{font-size:13px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.lempty{color:var(--mut);font-size:15px;margin:10px 0 0}
+#lbd{width:min(560px,calc(100% - 24px));max-height:calc(100% - 32px);overflow:auto}
+#lbd .spd{color:var(--ink);margin:0 0 10px}
+#lbd .spd span{font-size:14px;color:var(--mut);min-width:5.5em}
+#lbd .spd button{min-height:40px;padding:6px 12px;font-size:16px}
+#lbClose{margin-top:14px;width:100%}
 .rev{background:var(--paper);border:3px solid var(--ink);border-radius:10px;padding:4px 16px;margin-top:6px}
 .rev div{padding:10px 0;border-bottom:1px solid #e3dccd}
 .rev div:last-child{border:0}
@@ -220,7 +243,14 @@ h1{font:800 clamp(32px,5vw,48px)/1.05 "Baloo 2",sans-serif;color:#fff;margin:0;l
 <div class="opt"><div><b>Âm thanh</b><small>Tiếng đấm, ding, nhạc K.O. Phím tắt trên máy tính: M</small></div><button class="sw" id="o-snd" role="switch" aria-checked="true" aria-label="Âm thanh"><i></i></button></div>
 <div class="opt"><div><b>Rung</b><small id="vibNote">Điện thoại rung khi tung đòn và khi bị đánh</small></div><button class="sw" id="o-vib" role="switch" aria-checked="true" aria-label="Rung"><i></i></button></div>
 <p class="paused" id="paused" hidden>Trận đấu đang tạm dừng, đồng hồ sẽ chạy tiếp khi đóng cài đặt.</p>
+<div class="opt" id="o-name-row" hidden><div><b>Tên của bạn</b><small>Hiện trên bảng xếp hạng</small></div><input id="o-name" maxlength="16" autocomplete="nickname" style="width:9em;font:600 16px/1.2 'Be Vietnam Pro',sans-serif;padding:8px 10px;border:3px solid #16130f;border-radius:10px;background:#fff;color:#16130f"></div>
 <button class="btn" id="setClose">Xong</button>
+</dialog>
+<dialog id="lbd" aria-labelledby="lbdT">
+<h2 id="lbdT">Bảng xếp hạng</h2>
+<div id="lbdTabs"></div>
+<div id="lbdBody"></div>
+<button class="btn" id="lbClose">Đóng</button>
 </dialog>
 <script>
 {
@@ -585,6 +615,25 @@ const SFX={
   end(win){const a=ac();if(!a)return;(win?[523,659,784,1047]:[392,330,262]).forEach((f,k)=>tone(a,'triangle',f,f*.99,.25,.15,k*.14))}
 };
 
+/* Bảng xếp hạng (Supabase). Điền url và key (anon public) để bật. */
+const LB={url:'',key:''};
+const LBON=!!(LB.url&&LB.key);
+let NAME=String(store.get('dd-name','')||'').slice(0,16);
+const mine=new Set(store.get('dd-mine',[]));
+function lbHead(){return{apikey:LB.key,Authorization:'Bearer '+LB.key}}
+async function lbGet(lang,lv,nq){const r=await fetch(`${LB.url}/rest/v1/scores?select=id,name,score,correct,total,hero&lang=eq.${lang}&lv=eq.${lv}&nq=eq.${nq}&order=score.desc,created_at.asc&limit=20`,{headers:lbHead()});if(!r.ok)throw new Error(r.status);return r.json()}
+async function lbPost(row){const r=await fetch(`${LB.url}/rest/v1/scores`,{method:'POST',headers:{...lbHead(),'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify(row)});if(!r.ok)throw new Error(r.status);const j=await r.json();return j&&j[0]}
+function lbRows(rows,hi){if(!rows.length)return '<p class="lempty">Chưa có ai ở bảng này. Hãy là người đầu tiên!</p>';return `<ol class="lb">${rows.map((r,i)=>`<li class="${mine.has(Number(r.id))||Number(r.id)===hi?'me':''}"><span class="rk">${i+1}</span><span class="av">${fighter(HEROES[r.hero]||HEROES.minh)}</span><span class="nm">${esc(r.name)}</span><span class="cc">${Number(r.correct)||0}/${Number(r.total)||0} câu</span><span class="sc">${Number(r.score)||0}</span></li>`).join('')}</ol>`}
+async function lbFill(el,lang,lv,nq,hi){el.innerHTML='<p class="lempty">Đang tải…</p>';try{el.innerHTML=lbRows(await lbGet(lang,lv,nq),hi)}catch(e){el.innerHTML='<p class="lempty">Không tải được bảng xếp hạng. Kiểm tra kết nối mạng rồi thử lại.</p>'}}
+let LBV={};
+function lbTabs(){const V=LBV,lvs=Object.keys(LVD);const g=(lab,key,opts)=>`<div class="spd" role="group" aria-label="${lab}"><span>${lab}:</span>${opts.map(([v,t])=>`<button data-lbk="${key}" data-lbv="${v}" aria-pressed="${String(V[key])===String(v)}">${t}</button>`).join('')}</div>`;
+  $('lbdTabs').innerHTML=g('Ngôn ngữ','lang',[['de','Tiếng Đức'],['en','Tiếng Anh']])+g('Cấp độ','lv',lvs.map(x=>[x,x]))+g('Số câu','nq',[[10,'10'],[15,'15'],[20,'20']]);
+  $('lbdTabs').querySelectorAll('[data-lbk]').forEach(b=>b.onclick=()=>{V[b.dataset.lbk]=b.dataset.lbk==='nq'?+b.dataset.lbv:b.dataset.lbv;lbTabs()});
+  lbFill($('lbdBody'),V.lang,V.lv,V.nq)}
+function openLB(){LBV={lang:LANG,lv:S.lv,nq:NQ};lbTabs();try{$('lbd').showModal()}catch(e){$('lbd').setAttribute('open','')}}
+$('lbClose').onclick=()=>$('lbd').close();
+if(LBON){$('o-name-row').hidden=false;$('o-name').value=NAME;$('o-name').oninput=()=>{NAME=$('o-name').value.slice(0,16);store.set('dd-name',NAME)}}
+
 function setOpp(){
   const o=LV[S.lv];
   $('en').textContent=o.op;$('es').textContent=o.role+' · '+S.lv;
@@ -607,9 +656,9 @@ function menu(){
   <div class="spd" role="group" aria-label="Số câu mỗi hiệp"><span>Số câu mỗi hiệp:</span>${[10,15,20].map(n=>`<button id="nq-${n}" data-nq="${n}" aria-pressed="${n===NQ}">${n} câu</button>`).join('')}</div>
   <div class="spd" role="group" aria-label="Thời gian mỗi câu"><span>Thời gian mỗi câu:</span>${[8,5].map(t=>`<button id="tl-${t}" data-tl="${t}" aria-pressed="${t===TL}">${t} giây${t===5?' · khó':''}</button>`).join('')}</div>
   <div class="lv" role="group" aria-label="Chọn cấp độ">${Object.entries(LV).map(([k,o])=>`<button id="lv-${k}" data-lv="${k}" aria-pressed="${k===S.lv}"><span class="big">${k}</span><span class="op">${esc(o.op)}, ${esc(o.role)}</span><span class="ds">${esc(o.ds)}</span><span class="ds">${best[LANG+'-'+k+'-'+TL+'s-'+NQ+'q']!=null?'Kỷ lục ('+NQ+' câu, '+TL+' giây): '+best[LANG+'-'+k+'-'+TL+'s-'+NQ+'q']+' điểm':'Chưa đấu'}</span></button>`).join('')}</div>
-  <div class="row"><button class="btn" id="go">Vào trận ▶</button><span class="note">Trên máy tính: bấm A S D F hoặc 1 2 3 4 để chọn đáp án A B C D, tự sang câu tiếp. Enter để vào trận, M để bật/tắt âm thanh.</span></div>`;
+  <div class="row"><button class="btn" id="go">Vào trận ▶</button>${LBON?'<button class="btn ghost" id="lbBtn">Bảng xếp hạng</button>':''}<span class="note">Trên máy tính: bấm A S D F hoặc 1 2 3 4 để chọn đáp án A B C D, tự sang câu tiếp. Enter để vào trận, M để bật/tắt âm thanh.</span></div>`;
   $('pw').querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{S.lv=b.dataset.lv;menu()});
-  $('go').onclick=start;
+  $('go').onclick=start;if($('lbBtn'))$('lbBtn').onclick=openLB;
   $('pw').querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;store.set('dd-lang',LANG);setLang();menu()});
   $('pw').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{HERO=b.dataset.h;store.set('dd-hero',HERO);setHero();menu()});
   $('pw').querySelectorAll('[data-nq]').forEach(b=>b.onclick=()=>{NQ=+b.dataset.nq;store.set('dd-nq',NQ);menu()});
@@ -702,9 +751,18 @@ function end(){
   const lvKeys=Object.keys(LV),nextLv=lvKeys[lvKeys.indexOf(S.lv)+1];
   $('pw').innerHTML=`<div class="res"><h2>${esc(title)}</h2>
   <div class="stats"><div><b>${c}/${S.res.length}</b><span>câu đúng${skipped?' (đối thủ gục trước '+skipped+' câu)':''}</span></div><div><b>${S.score}</b><span>${isBest?'điểm · kỷ lục mới!':'điểm · kỷ lục '+best[bk()]}</span></div><div><b>${Math.max(0,S.php)}%</b><span>máu còn lại</span></div></div>
+  ${LBON?`<div class="lbox"><h3>Bảng xếp hạng ${LANG==='de'?'tiếng Đức':'tiếng Anh'} ${esc(S.lv)} · ${NQ} câu</h3><div class="lsend" id="lsend"><label for="lbName">Tên của bạn</label><div class="lrow"><input id="lbName" maxlength="16" autocomplete="nickname" placeholder="Nhập tên…"><button class="btn" id="lbSend">Gửi điểm</button></div><p class="lmsg" id="lbMsg"></p></div><div id="lbList"></div></div>`:''}
   ${wrong.length?`<div class="rev">${wrong.map(({q})=>{const d=Q[q.i];return `<div><div class="q">${esc(d[2])}</div><div class="c">✓ ${esc(d[4][0])}</div><div class="x">${q.pick>=0?'Bạn chọn: '+esc(d[4][q.o[q.pick]])+' · ':'Hết giờ · '}${esc(d[5])}</div></div>`}).join('')}</div>`:`<p style="color:#fff;font-weight:600">Không sai câu nào. ${TX[LANG].perfect}</p>`}
   <div class="row"><button class="btn" id="again">Đấu lại ${esc(S.lv)}</button>${win&&nextLv?`<button class="btn" id="up">Lên ${nextLv}: ${esc(LV[nextLv].op)} ▶</button>`:''}<button class="btn ghost" id="home">Chọn cấp độ</button></div></div>`;
   $('again').onclick=start;$('home').onclick=menu;
+  if(LBON){const R={lang:LANG,lv:S.lv,nq:NQ,tl:TL,hero:HERO,score:S.score,correct:c,total:S.res.length};
+    $('lbName').value=NAME;lbFill($('lbList'),R.lang,R.lv,R.nq);
+    const send=async()=>{const nm=$('lbName').value.trim().slice(0,16);if(!nm){$('lbMsg').textContent='Nhập tên trước đã.';$('lbName').focus();return}
+      NAME=nm;store.set('dd-name',NAME);$('lbSend').disabled=true;$('lbMsg').textContent='Đang gửi…';
+      try{const row=await lbPost({...R,name:nm});const id=row?Number(row.id):0;if(id){mine.add(id);store.set('dd-mine',[...mine].slice(-200))}
+        $('lsend').innerHTML='<p class="lmsg">Đã gửi điểm của <b>'+esc(nm)+'</b>.</p>';lbFill($('lbList'),R.lang,R.lv,R.nq,id)}
+      catch(e){$('lbSend').disabled=false;$('lbMsg').textContent='Gửi không được. Kiểm tra mạng rồi thử lại.'}};
+    $('lbSend').onclick=send;$('lbName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();send()}};}
   if($('up'))$('up').onclick=()=>{S.lv=nextLv;start()};
   if(S.ehp>0&&S.php>0)SFX.end(win);
 }
@@ -712,7 +770,8 @@ function end(){
 document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
   const k=e.key.toLowerCase();
-  if($('set').open)return;
+  if($('set').open||$('lbd').open)return;
+  if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'))return;
   if(k==='m'){SND=!SND;store.set('dd-snd',SND);syncSet();return}
   if(S.phase==='q'){let i=KEYS.indexOf(k);if(i<0)i='1234'.indexOf(k);if(i<0&&e.code&&/^Numpad[1-4]$/.test(e.code))i=+e.code.slice(6)-1;if(i>=0){e.preventDefault();answer(i,true)}}
   else if(S.phase==='fb'&&(k==='enter'||k===' ')){e.preventDefault();next()}

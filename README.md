@@ -8,3 +8,7 @@ Game đối kháng học tiếng Đức và tiếng Anh. Đối thủ nói một
 - Cài được lên điện thoại như app (PWA), chơi được khi mất mạng
 
 Toàn bộ game nằm trong `index.html`, không cần build. Câu hỏi nằm trong mảng `QD` (tiếng Đức) và `QE` (tiếng Anh).
+
+## Bảng xếp hạng
+
+Bảng xếp hạng dùng Supabase (miễn phí). Chạy `supabase.sql` trong SQL Editor của Supabase, rồi điền `url` và `key` (anon public) vào dòng `const LB={url:'',key:''};` trong `index.html`. Để trống thì bảng xếp hạng tự ẩn.
