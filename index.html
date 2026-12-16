@@ -134,6 +134,8 @@ h1{font:800 clamp(32px,5vw,48px)/1.05 "Baloo 2",sans-serif;color:#fff;margin:0;l
 .spd{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px;color:#fff;font-weight:600}
 .spd button{color:var(--ink);min-height:44px;padding:8px 16px;background:var(--paper);border:3px solid var(--ink);border-radius:999px;box-shadow:0 4px 0 var(--ink);font:800 17px/1 "Baloo 2",sans-serif;white-space:nowrap}
 .spd button[aria-pressed=true]{background:var(--gold)}
+.nmrow input{flex:1 1 12em;max-width:18em;min-height:44px;padding:8px 14px;border:3px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);box-shadow:0 4px 0 var(--ink);font:700 17px/1.2 'Be Vietnam Pro',sans-serif}
+.nmrow input:focus{outline:3px solid var(--gold);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:18px}
 .row .note{color:#fff;font-size:14px}
 .res h2{font:800 clamp(36px,6vw,56px)/1 "Baloo 2",sans-serif;color:var(--gold);-webkit-text-stroke:2px var(--ink);paint-order:stroke;margin:0}
@@ -243,7 +245,7 @@ h1{font:800 clamp(32px,5vw,48px)/1.05 "Baloo 2",sans-serif;color:#fff;margin:0;l
 <div class="opt"><div><b>Âm thanh</b><small>Tiếng đấm, ding, nhạc K.O. Phím tắt trên máy tính: M</small></div><button class="sw" id="o-snd" role="switch" aria-checked="true" aria-label="Âm thanh"><i></i></button></div>
 <div class="opt"><div><b>Rung</b><small id="vibNote">Điện thoại rung khi tung đòn và khi bị đánh</small></div><button class="sw" id="o-vib" role="switch" aria-checked="true" aria-label="Rung"><i></i></button></div>
 <p class="paused" id="paused" hidden>Trận đấu đang tạm dừng, đồng hồ sẽ chạy tiếp khi đóng cài đặt.</p>
-<div class="opt" id="o-name-row" hidden><div><b>Tên của bạn</b><small>Hiện trên bảng xếp hạng</small></div><input id="o-name" maxlength="16" autocomplete="nickname" style="width:9em;font:600 16px/1.2 'Be Vietnam Pro',sans-serif;padding:8px 10px;border:3px solid #16130f;border-radius:10px;background:#fff;color:#16130f"></div>
+<div class="opt" id="o-name-row"><div><b>Tên võ sĩ</b><small>Hiện trên sàn đấu và bảng xếp hạng</small></div><input id="o-name" maxlength="16" placeholder="Tự đặt tên…" autocomplete="nickname" style="width:9em;font:600 16px/1.2 'Be Vietnam Pro',sans-serif;padding:8px 10px;border:3px solid #16130f;border-radius:10px;background:#fff;color:#16130f"></div>
 <button class="btn" id="setClose">Xong</button>
 </dialog>
 <dialog id="lbd" aria-labelledby="lbdT">
@@ -981,8 +983,10 @@ linh:{nm:'Linh',tag:'Đuôi ngựa nơ hồng',gi:'#ff7aa8',belt:'#16130f',skin:
 tuan:{nm:'Tuấn',tag:'Tóc xoăn, mắt kính',gi:'#ff8a1f',belt:'#16130f',skin:'#e9b48c',hair:'#1c1410',acc:'curly',shoe:'#1e7fe0',glasses:1},
 meo:{nm:'Mèo Mun',tag:'Mũ tai mèo',gi:'#ffcc00',belt:'#d7261e',skin:'#ffe0c4',hair:'#16130f',acc:'cat',shoe:'#16130f'}
 };
+let NAME=String(store.get('dd-name','')||'').slice(0,16);
 let HERO=store.get('dd-hero','minh');if(!HEROES[HERO])HERO='minh';
-function setHero(){const h=HEROES[HERO];$('pf').innerHTML=fighter(h);$('pn').textContent=h.nm}
+function setHero(){const h=HEROES[HERO];$('pf').innerHTML=fighter(h);$('pn').textContent=NAME.trim()||h.nm}
+function setName(v,from){NAME=String(v||'').slice(0,16);store.set('dd-name',NAME);setHero();['myName','o-name','lbName'].forEach(id=>{const el=$(id);if(el&&el!==from)el.value=NAME})}
 setHero();
 
 let S={lv:'A1',phase:'menu'},timer=null,autoT=null,KB=false,actx=null,TL=store.get('dd-tl',8)===5?5:8,NQ=[10,15,20].includes(store.get('dd-nq',10))?store.get('dd-nq',10):10;
@@ -1018,7 +1022,6 @@ const SFX={
 /* Bảng xếp hạng (Supabase). Điền url và key (anon public) để bật. */
 const LB={url:'',key:''};
 const LBON=!!(LB.url&&LB.key);
-let NAME=String(store.get('dd-name','')||'').slice(0,16);
 const mine=new Set(store.get('dd-mine',[]));
 function lbHead(){return{apikey:LB.key,Authorization:'Bearer '+LB.key}}
 async function lbGet(lang,lv,nq){const r=await fetch(`${LB.url}/rest/v1/scores?select=id,name,score,correct,total,hero&lang=eq.${lang}&lv=eq.${lv}&nq=eq.${nq}&order=score.desc,created_at.asc&limit=20`,{headers:lbHead()});if(!r.ok)throw new Error(r.status);return r.json()}
@@ -1032,7 +1035,7 @@ function lbTabs(){const V=LBV,lvs=Object.keys(LVD);const g=(lab,key,opts)=>`<div
   lbFill($('lbdBody'),V.lang,V.lv,V.nq)}
 function openLB(){LBV={lang:LANG,lv:S.lv,nq:NQ};lbTabs();try{$('lbd').showModal()}catch(e){$('lbd').setAttribute('open','')}}
 $('lbClose').onclick=()=>$('lbd').close();
-if(LBON){$('o-name-row').hidden=false;$('o-name').value=NAME;$('o-name').oninput=()=>{NAME=$('o-name').value.slice(0,16);store.set('dd-name',NAME)}}
+$('o-name').value=NAME;$('o-name').oninput=e=>setName(e.target.value,e.target);
 
 function setOpp(){
   const o=LV[S.lv];
@@ -1053,12 +1056,13 @@ function menu(){
   <p class="lead">Đối thủ tấn công bằng một câu ${TX[LANG].lang}. Chọn đáp án đúng để tung đòn, chọn sai hoặc hết giờ thì bị đánh. Mỗi hiệp ${NQ} câu, mỗi đòn mất ${Math.ceil(100/NQ)}% máu: sai cả ${NQ} câu mới bị hạ gục. Phải trả lời thật nhanh!</p>
   <div class="spd" role="group" aria-label="Ngôn ngữ"><span>Ngôn ngữ:</span>${[['de','Tiếng Đức'],['en','Tiếng Anh']].map(([k,t])=>`<button id="lang-${k}" data-lang="${k}" aria-pressed="${k===LANG}">${t}</button>`).join('')}</div>
   <div class="heroes" role="group" aria-label="Chọn nhân vật">${Object.entries(HEROES).map(([k,h])=>`<button id="h-${k}" data-h="${k}" aria-pressed="${k===HERO}" aria-label="${esc(h.nm)}"><span class="av">${fighter(h)}</span><span><b>${esc(h.nm)}</b><small>${esc(h.tag)}</small></span></button>`).join('')}</div>
+  <div class="spd nmrow"><label for="myName">Tên võ sĩ:</label><input id="myName" maxlength="16" autocomplete="nickname" placeholder="${esc(HEROES[HERO].nm)} (tự đặt tên)"></div>
   <div class="spd" role="group" aria-label="Số câu mỗi hiệp"><span>Số câu mỗi hiệp:</span>${[10,15,20].map(n=>`<button id="nq-${n}" data-nq="${n}" aria-pressed="${n===NQ}">${n} câu</button>`).join('')}</div>
   <div class="spd" role="group" aria-label="Thời gian mỗi câu"><span>Thời gian mỗi câu:</span>${[8,5].map(t=>`<button id="tl-${t}" data-tl="${t}" aria-pressed="${t===TL}">${t} giây${t===5?' · khó':''}</button>`).join('')}</div>
   <div class="lv" role="group" aria-label="Chọn cấp độ">${Object.entries(LV).map(([k,o])=>`<button id="lv-${k}" data-lv="${k}" aria-pressed="${k===S.lv}"><span class="big">${k}</span><span class="op">${esc(o.op)}, ${esc(o.role)}</span><span class="ds">${esc(o.ds)}</span><span class="ds">${best[LANG+'-'+k+'-'+TL+'s-'+NQ+'q']!=null?'Kỷ lục ('+NQ+' câu, '+TL+' giây): '+best[LANG+'-'+k+'-'+TL+'s-'+NQ+'q']+' điểm':'Chưa đấu'}</span></button>`).join('')}</div>
   <div class="row"><button class="btn" id="go">Vào trận ▶</button>${LBON?'<button class="btn ghost" id="lbBtn">Bảng xếp hạng</button>':''}<span class="note">Trên máy tính: bấm A S D F hoặc 1 2 3 4 để chọn đáp án A B C D, tự sang câu tiếp. Enter để vào trận, M để bật/tắt âm thanh.</span></div>`;
   $('pw').querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{S.lv=b.dataset.lv;menu()});
-  $('go').onclick=start;if($('lbBtn'))$('lbBtn').onclick=openLB;
+  $('go').onclick=start;$('myName').value=NAME;$('myName').oninput=e=>setName(e.target.value,e.target);$('myName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}};if($('lbBtn'))$('lbBtn').onclick=openLB;
   $('pw').querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;store.set('dd-lang',LANG);setLang();menu()});
   $('pw').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{HERO=b.dataset.h;store.set('dd-hero',HERO);setHero();menu()});
   $('pw').querySelectorAll('[data-nq]').forEach(b=>b.onclick=()=>{NQ=+b.dataset.nq;store.set('dd-nq',NQ);menu()});
@@ -1158,7 +1162,7 @@ function end(){
   if(LBON){const R={lang:LANG,lv:S.lv,nq:NQ,tl:TL,hero:HERO,score:S.score,correct:c,total:S.res.length};
     $('lbName').value=NAME;lbFill($('lbList'),R.lang,R.lv,R.nq);
     const send=async()=>{const nm=$('lbName').value.trim().slice(0,16);if(!nm){$('lbMsg').textContent='Nhập tên trước đã.';$('lbName').focus();return}
-      NAME=nm;store.set('dd-name',NAME);$('lbSend').disabled=true;$('lbMsg').textContent='Đang gửi…';
+      setName(nm);$('lbSend').disabled=true;$('lbMsg').textContent='Đang gửi…';
       try{const row=await lbPost({...R,name:nm});const id=row?Number(row.id):0;if(id){mine.add(id);store.set('dd-mine',[...mine].slice(-200))}
         $('lsend').innerHTML='<p class="lmsg">Đã gửi điểm của <b>'+esc(nm)+'</b>.</p>';lbFill($('lbList'),R.lang,R.lv,R.nq,id)}
       catch(e){$('lbSend').disabled=false;$('lbMsg').textContent='Gửi không được. Kiểm tra mạng rồi thử lại.'}};
