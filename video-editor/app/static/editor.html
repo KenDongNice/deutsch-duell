@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Xưởng Editor</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✂️</text></svg>">
+</head>
+<body class="ed">
+<div class="etop">
+  <button class="ghost sm" onclick="location.href='/'" title="Về trang chính">⌂</button>
+  <span class="nm">✂ Xưởng Editor</span>
+  <input class="nm" id="pname" onchange="renameProject(this.value)">
+  <span class="pill" id="pstyle"></span>
+  <div class="grow"></div>
+  <button class="mint sm" onclick="saveNow()">💾 Lưu bản này</button>
+  <span class="muted" id="saved" style="font-size:12.5px;min-width:60px"></span>
+  <button class="ghost sm" onclick="openRestyle()">↻ Đổi kiểu khác</button>
+  <button class="ghost sm" onclick="saveStyle()">★ Tạo Phong cách Edit mới</button>
+  <button class="ghost sm" id="dlBtn">⬇ Tải về</button>
+  <button class="pink sm" id="expBtn" onclick="exportVideo()">Xuất</button>
+  <button class="ghost sm" onclick="showHelp()">?</button>
+</div>
+<div class="emain">
+  <div class="eleft">
+    <div class="tabs" id="tabs"></div>
+    <div class="pane" id="pane"></div>
+  </div>
+  <div class="ecenter">
+    <div class="stagewrap" id="stagewrap">
+      <div class="stage" id="stage">
+        <canvas class="bg" id="bgc" width="64" height="112"></canvas>
+        <video id="vid" playsinline preload="auto"></video>
+        <div class="layer" id="layer"></div>
+      </div>
+    </div>
+    <div class="pctl">
+      <span class="tm" id="tm">00:00.00 / 00:00.00</span>
+      <div class="grow"></div>
+      <button class="ghost sm" onclick="seek(0)">⏮</button>
+      <button class="pink" id="playBtn" onclick="togglePlay()" style="width:46px">▶</button>
+      <button class="ghost sm" onclick="seek(totalDur())">⏭</button>
+      <div class="grow"></div>
+      <span class="muted" style="font-size:12px" id="ratioInfo"></span>
+    </div>
+  </div>
+  <div class="eright" id="insp"></div>
+</div>
+<div class="etl">
+  <div class="tlbar">
+    <button class="ghost" onclick="undo()" title="Hoàn tác (Ctrl+Z)">↶</button>
+    <button class="ghost" onclick="redo()" title="Làm lại (Ctrl+Y)">↷</button>
+    <button class="mint" onclick="saveNow()">💾 Lưu</button>
+    <button class="ghost" onclick="splitAt()" title="Tách cảnh tại kim phát (Ctrl+B)">✂ Tách</button>
+    <button class="ghost" onclick="trimSide('left')">⇤ Xoá trái</button>
+    <button class="ghost" onclick="trimSide('right')">Xoá phải ⇥</button>
+    <button class="ghost" onclick="dupScene()">⧉ Nhân đôi</button>
+    <button class="ghost" onclick="delSelected()">🗑 Xoá</button>
+    <button class="ghost" onclick="toggleMute()">🔇 Tắt tiếng</button>
+    <button class="ghost" onclick="addLabel()">+ Chữ</button>
+    <button class="ghost" onclick="tab='title';renderPane();select('title')">+ Tiêu đề</button>
+    <div class="grow"></div>
+    <span class="muted" style="font-size:12px">Thu phóng</span>
+    <input type="range" id="zoom" min="8" max="240" value="40" style="width:120px">
+    <button class="ghost" onclick="fitZoom()">Vừa khung</button>
+  </div>
+  <div class="tlbody">
+    <div class="tlheads" id="tlheads"></div>
+    <div class="tlscroll" id="tls"><div class="tlin" id="tlin"></div></div>
+  </div>
+</div>
+<audio id="mus" loop preload="auto"></audio>
+<div class="busy" id="busy"><div id="busyTxt">Đang xuất video…</div><div class="bar"><i id="busyBar" style="width:0"></i></div></div>
+<div class="modal" id="mhelp"><div class="box" style="max-width:560px">
+  <h3>Phím tắt</h3>
+  <div class="kv" style="grid-template-columns:150px 1fr">
+    <b>Space</b><span>Phát / dừng</span><b>Ctrl + B</b><span>Tách cảnh tại kim phát</span>
+    <b>Delete</b><span>Xoá cảnh / chữ / sticker đang chọn</span><b>Ctrl + Z / Ctrl + Y</b><span>Hoàn tác / làm lại</span>
+    <b>Ctrl + S</b><span>Lưu</span><b>← →</b><span>Lùi / tới 0.1 giây</span><b>↑ ↓ trong ô số</b><span>Nhích 0.05 giây</span>
+  </div>
+  <p class="hint">Kéo giữa cảnh để đổi chỗ, kéo mép để cắt dài/ngắn. Kéo chữ, sticker trên màn hình xem trước để dời chỗ. App tự lưu sau mỗi lần sửa.</p>
+  <div class="row" style="justify-content:flex-end"><button class="pink" onclick="document.getElementById('mhelp').classList.remove('show')">OK</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+<script src="/static/editor.js"></script>
+</body>
+</html>

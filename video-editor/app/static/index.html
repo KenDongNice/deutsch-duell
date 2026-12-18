@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Xưởng Edit</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✂️</text></svg>">
+</head>
+<body>
+<div class="home">
+  <div class="top">
+    <div class="logo"><span>✂</span>Xưởng Edit</div>
+    <div class="muted">Tự dựng video hàng loạt ngay trên máy tính</div>
+    <div class="badges" id="badges"></div>
+    <button class="ghost" style="color:var(--ink)" onclick="openSettings()">⚙ Cài đặt</button>
+  </div>
+
+  <div class="sec pink">
+    <h2>Chọn kiểu video</h2>
+    <div class="dark">
+      <div class="muted" style="font-size:13px">Phong cách có sẵn · phong cách bạn tự tạo trong Editor sẽ hiện ở đây</div>
+      <div class="styles" id="styles"></div>
+    </div>
+  </div>
+
+  <div class="sec yellow">
+    <h2>Thả video vào</h2>
+    <div class="dark">
+      <div class="drop" id="drop">
+        <div class="big">Kéo thả video gốc vào đây hoặc bấm để chọn</div>
+        <div class="muted">mp4, mov… Có thể thả nhiều file cùng lúc rồi đi ngủ, sáng dậy check file.</div>
+        <div class="files" id="flist"></div>
+        <input type="file" id="fin" multiple accept="video/*" hidden>
+      </div>
+      <div class="form">
+        <div class="col">
+          <label>Tên sản phẩm / chủ đề (làm tiêu đề mở đầu)</label>
+          <input id="product" placeholder="VD: khăn tắm nén">
+        </div>
+        <div class="col">
+          <label>Nhiều file thì</label>
+          <div class="seg" id="mode">
+            <b data-v="rieng" class="on">Mỗi file là 1 video</b>
+            <b data-v="gop">Gộp tất cả thành 1 video</b>
+          </div>
+        </div>
+        <div class="col" style="grid-column:1/-1">
+          <label><b style="color:var(--text)">Ghi yêu cầu cho app</b> (không bắt buộc: chữ, font, màu, âm thanh, tốc độ, cảnh… app sẽ làm theo)</label>
+          <textarea id="req" placeholder="Ví dụ:&#10;1. Chữ tên sản phẩm to ở cảnh đẹp nhất để làm ảnh bìa&#10;2. Voice tốc độ x1,2&#10;3. Cắt khoảng lặng kỹ hơn&#10;4. Phụ đề vàng, không nhạc"></textarea>
+        </div>
+      </div>
+      <div class="row" style="margin-top:14px;justify-content:flex-end">
+        <span class="muted" id="upinfo"></span>
+        <button class="pink" id="go" onclick="startBuild()">✨ Dựng ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec mint">
+    <h2>Dựng nhiều video</h2>
+    <div class="dark plist" id="plist"><div class="empty">Chưa có video nào. Thả video ở trên để bắt đầu.</div></div>
+  </div>
+</div>
+
+<div class="modal" id="mview"><div class="box">
+  <div class="row" style="margin-bottom:12px"><h3 class="grow" id="vtitle" style="margin:0"></h3><button class="ghost" onclick="closeM('mview')">Đóng</button></div>
+  <div class="report">
+    <div><video id="vplayer" controls playsinline></video></div>
+    <div id="vreport"></div>
+  </div>
+</div></div>
+
+<div class="modal" id="mrestyle"><div class="box" style="max-width:560px">
+  <h3>Đổi kiểu khác</h3>
+  <p class="hint">App sẽ dựng lại từ đầu theo kiểu mới (lời nói đã nghe rồi nên nhanh). Bản sửa tay hiện tại sẽ được thay.</p>
+  <div class="fld"><label>Kiểu video</label><select id="rsStyle"></select></div>
+  <div class="fld"><label>Yêu cầu cho app</label><textarea id="rsReq" rows="4"></textarea></div>
+  <div class="row" style="justify-content:flex-end"><button class="ghost" onclick="closeM('mrestyle')">Huỷ</button><button class="pink" onclick="doRestyle()">Dựng lại</button></div>
+</div></div>
+
+<div class="modal" id="mset"><div class="box" style="max-width:620px">
+  <h3>Cài đặt</h3>
+  <div class="fld"><label>Bộ nghe lời nói (Whisper). Lớn hơn = nghe chuẩn hơn nhưng chậm hơn. Lần đầu dùng sẽ tự tải model.</label>
+    <select id="sWhisper">
+      <option value="base">base (nhanh, ~150MB)</option>
+      <option value="small">small (cân bằng, ~500MB)</option>
+      <option value="medium">medium (chuẩn tiếng Việt hơn, ~1.5GB)</option>
+      <option value="large-v3">large-v3 (chuẩn nhất, cần máy mạnh)</option>
+    </select></div>
+  <div class="fld"><label>Ngôn ngữ lời nói</label>
+    <select id="sLang"><option value="vi">Tiếng Việt</option><option value="en">English</option><option value="">Tự nhận</option></select></div>
+  <div class="card" style="background:var(--panel2)">
+    <label class="row" style="color:var(--text)"><input type="checkbox" id="sAI"> Nhờ Claude đọc hiểu video (bỏ đoạn lan man, viết tiêu đề hook, gợi ý chữ minh hoạ)</label>
+    <p class="hint" style="margin-top:8px">Không bắt buộc. Để trống khoá thì app vẫn tự dựng offline, không tốn token. Có thể đăng nhập bằng lệnh <code>ant auth login</code> hoặc dán API key (lấy ở console.anthropic.com) vào ô dưới. Khoá chỉ lưu trên máy này.</p>
+    <input id="sKey" placeholder="sk-ant-..." style="width:100%">
+  </div>
+  <div class="fld"><label>Tốc độ xuất</label>
+    <select id="sPreset"><option value="ultrafast">Rất nhanh (file to hơn)</option><option value="veryfast">Nhanh</option><option value="medium">Đẹp, chậm hơn</option></select></div>
+  <div class="fld"><label>Chữ hay bị nghe nhầm (app tự sửa cho mọi video sau)</label><div id="sRep" class="col"></div></div>
+  <div class="row" style="justify-content:flex-end"><button class="ghost" onclick="closeM('mset')">Huỷ</button><button class="pink" onclick="saveSettings()">Lưu</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let META = null, STYLE = localStorage.styleSel || 'review_san_pham', FILES = [], MODE = 'rieng', PROJ = [], RS_ID = null;
+
+function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),2600); }
+function closeM(id){ $('#'+id).classList.remove('show'); if(id==='mview') $('#vplayer').pause(); }
+
+async function loadMeta(){
+  META = await (await fetch('/api/meta')).json();
+  if(!META.styles.find(s=>s.id===STYLE)) STYLE = 'review_san_pham';
+  $('#badges').innerHTML =
+    `<span class="badge ${META.whisper?'ok':'off'}">${META.whisper?'✓ Nghe lời nói':'✗ Chưa có Whisper'}</span>`+
+    `<span class="badge ${META.ai?'ok':''}">${META.ai?'✓ Có AI hỗ trợ':'Chạy offline (không AI)'}</span>`;
+  renderStyles();
+}
+
+function renderStyles(){
+  $('#styles').innerHTML = META.styles.map(s=>`
+    <div class="st ${s.id===STYLE?'sel':''}" onclick="pickStyle('${s.id}')">
+      ${s.builtin?'':`<button class="danger x" onclick="event.stopPropagation();delStyle('${s.id}')">Xoá</button>`}
+      <div class="ic" style="background:${s.color}">${s.icon}</div>
+      <b>${esc(s.name)}</b>
+      ${s.tag?`<div class="tag">${esc(s.tag)}</div>`:''}
+      <p>${esc(s.desc)}</p>
+    </div>`).join('');
+}
+function pickStyle(id){ STYLE=id; localStorage.styleSel=id; renderStyles(); }
+async function delStyle(id){ if(!confirm('Xoá phong cách này?')) return; await fetch('/api/styles/'+id,{method:'DELETE'}); await loadMeta(); }
+
+// ---- thả file
+const drop = $('#drop'), fin = $('#fin');
+drop.onclick = () => fin.click();
+fin.onchange = () => addFiles(fin.files);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); addFiles(e.dataTransfer.files); };
+function addFiles(list){
+  for(const f of list) if(f.type.startsWith('video/') || /\.(mp4|mov|m4v|mkv|webm|avi|mts|3gp)$/i.test(f.name)) FILES.push(f);
+  showFiles();
+}
+function showFiles(){
+  $('#flist').innerHTML = FILES.map((f,i)=>`<span class="chip" onclick="event.stopPropagation();FILES.splice(${i},1);showFiles()">🎬 ${esc(f.name)} <span class="n">${(f.size/1048576).toFixed(0)}MB ✕</span></span>`).join('');
+}
+document.querySelectorAll('#mode b').forEach(b=>b.onclick=()=>{ MODE=b.dataset.v; document.querySelectorAll('#mode b').forEach(x=>x.classList.toggle('on',x===b)); });
+
+function startBuild(){
+  if(!FILES.length){ toast('Chưa chọn video nào'); return; }
+  const fd = new FormData();
+  FILES.forEach(f=>fd.append('files', f, f.name));
+  fd.append('style', STYLE); fd.append('mode', MODE);
+  fd.append('product', $('#product').value); fd.append('name', $('#product').value);
+  fd.append('request', $('#req').value);
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST','/api/projects');
+  $('#go').disabled = true;
+  xhr.upload.onprogress = e => { if(e.lengthComputable) $('#upinfo').textContent = 'Đang chép video vào app… '+Math.round(e.loaded/e.total*100)+'%'; };
+  xhr.onload = () => {
+    $('#go').disabled = false; $('#upinfo').textContent='';
+    if(xhr.status===200){ const r=JSON.parse(xhr.responseText); toast(`Đã xếp ${r.created.length} video vào hàng đợi`); FILES=[]; showFiles(); fin.value=''; refresh(); }
+    else toast('Lỗi: '+xhr.responseText);
+  };
+  xhr.onerror = () => { $('#go').disabled=false; toast('Không gửi được file'); };
+  xhr.send(fd);
+}
+
+// ---- danh sách
+const ST = {cho:['wait','Đang chờ'],dang_doc:['run','Đọc file'],dang_nghe:['run','Đang nghe'],dang_dung:['run','Đang dựng'],dang_xuat:['run','Đang xuất'],xong:['','Xong'],loi:['err','Lỗi']};
+function fmtDate(t){ const d=new Date(t*1000); return String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+async function refresh(){
+  const r = await (await fetch('/api/projects')).json();
+  PROJ = r.projects;
+  if(!PROJ.length){ $('#plist').innerHTML='<div class="empty">Chưa có video nào. Thả video ở trên để bắt đầu.</div>'; return; }
+  $('#plist').innerHTML = PROJ.map(p=>{
+    const [cls,lab] = ST[p.status]||['wait',p.status];
+    const v = p.versions?.length ? p.versions[p.versions.length-1] : null;
+    const src0 = p.sources?.[0];
+    const strip = src0 ? `/media/${p.id}/cache/${src0.id}.strip.jpg` : '';
+    const running = cls==='run' || cls==='wait';
+    return `<div class="item">
+      <div class="th" style="background-image:url('${strip}')"></div>
+      <div class="info"><b>${esc(p.name)}</b>
+        <span>${esc(p.style_name)}${v?` · ${Math.round(v.duration)}s · v${v.v}`:''} · ${fmtDate(p.created)}</span>
+        ${p.status==='loi'?`<div style="color:var(--red);font-size:12.5px;margin-top:4px;white-space:pre-wrap;max-height:60px;overflow:auto">${esc(p.message)}</div>`:''}
+      </div>
+      <div class="col" style="align-items:center">
+        <span class="status ${cls}" title="${esc(p.message)}">${running?esc(p.message||lab):lab}</span>
+        ${running?`<div class="bar"><i style="width:${Math.round((p.progress||0)*100)}%"></i></div>`:''}
+      </div>
+      <button class="ghost" ${v?'':'disabled'} onclick="view('${p.id}')">▶ Xem</button>
+      <button class="ghost" ${v?'':'disabled'} onclick="location.href='/download/${p.id}/${v?encodeURIComponent(v.file):''}'">⬇ Tải về</button>
+      <button class="pink" ${p.status==='xong'||(p.status==='loi'&&v)?'':'disabled'} onclick="location.href='/editor?id=${p.id}'">✎ Cửa sổ Editor</button>
+      <button class="ghost sm" title="Đổi kiểu khác" ${running?'disabled':''} onclick="openRestyle('${p.id}')">↻</button>
+      <button class="danger sm" title="Xoá" onclick="delP('${p.id}')">🗑</button>
+    </div>`;
+  }).join('');
+}
+async function delP(id){ if(!confirm('Xoá video này cùng file gốc trong app?')) return; await fetch('/api/projects/'+id,{method:'DELETE'}); refresh(); }
+
+function reportHTML(p, v){
+  const r = v.report||{};
+  return `<div class="kv">
+      <span class="muted">Tên file</span><b>${esc(r.file)}</b>
+      <span class="muted">Thời lượng</span><b>${r.duration}s (gốc ${r.orig}s)</b>
+      <span class="muted">Âm lượng</span><b>${r.lufs!=null?r.lufs.toFixed(1)+' LUFS':'?'}</b>
+    </div>
+    <b>Tự kiểm tra</b>
+    <div class="checks" style="margin-top:8px">${(r.checks||[]).map(([k,t])=>`<div class="${k}">${k==='ok'?'✓':'?'} ${esc(t)}</div>`).join('')}</div>
+    <div class="shots">${(r.shots||[]).map(s=>`<img src="/media/${p.id}/out/${encodeURIComponent(s)}">`).join('')}</div>`;
+}
+function view(id){
+  const p = PROJ.find(x=>x.id===id); const v = p.versions[p.versions.length-1];
+  $('#vtitle').textContent = p.name+' · v'+v.v;
+  $('#vplayer').src = `/media/${p.id}/out/${encodeURIComponent(v.file)}?t=${v.created}`;
+  $('#vreport').innerHTML = reportHTML(p, v);
+  $('#mview').classList.add('show');
+}
+function openRestyle(id){
+  RS_ID=id; const p=PROJ.find(x=>x.id===id);
+  $('#rsStyle').innerHTML = META.styles.map(s=>`<option value="${s.id}" ${s.id===p.style?'selected':''}>${esc(s.name)}</option>`).join('');
+  $('#rsReq').value = p.request||'';
+  $('#mrestyle').classList.add('show');
+}
+async function doRestyle(){
+  await fetch(`/api/projects/${RS_ID}/restyle`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({style:$('#rsStyle').value,request:$('#rsReq').value})});
+  closeM('mrestyle'); refresh();
+}
+
+// ---- cài đặt
+let SET=null;
+async function openSettings(){
+  SET = await (await fetch('/api/settings')).json();
+  $('#sWhisper').value=SET.whisper_model; $('#sLang').value=SET.language; $('#sAI').checked=SET.use_ai;
+  $('#sKey').value=SET.anthropic_api_key; $('#sPreset').value=SET.render_preset;
+  renderRep(); $('#mset').classList.add('show');
+}
+function renderRep(){
+  $('#sRep').innerHTML = (SET.replacements||[]).map((r,i)=>`<div class="row"><input value="${esc(r.from)}" onchange="SET.replacements[${i}].from=this.value"> → <input value="${esc(r.to)}" onchange="SET.replacements[${i}].to=this.value"><button class="danger sm" onclick="SET.replacements.splice(${i},1);renderRep()">✕</button></div>`).join('')
+    + `<div><button class="ghost sm" onclick="SET.replacements.push({from:'',to:''});renderRep()">+ Thêm</button></div>`;
+}
+async function saveSettings(){
+  await fetch('/api/settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    whisper_model:$('#sWhisper').value, language:$('#sLang').value, use_ai:$('#sAI').checked,
+    anthropic_api_key:$('#sKey').value, render_preset:$('#sPreset').value,
+    replacements:(SET.replacements||[]).filter(r=>r.from)})});
+  closeM('mset'); toast('Đã lưu cài đặt'); loadMeta();
+}
+
+loadMeta(); refresh(); setInterval(refresh, 2500);
+</script>
+</body>
+</html>
