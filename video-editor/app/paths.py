@@ -15,7 +15,7 @@ for d in (DATA, PROJECTS, MUSIC):
     d.mkdir(parents=True, exist_ok=True)
 
 DEFAULT_SETTINGS = {
-    "whisper_model": "small",   # tiny / base / small / medium / large-v3
+    "whisper_model": "medium",   # tiny / base / small / medium / large-v3
     "language": "vi",
     "anthropic_api_key": "",    # để trống: chạy hoàn toàn offline
     "use_ai": True,

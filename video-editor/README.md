@@ -12,7 +12,7 @@ Cần **Python 3.10+** và **ffmpeg**.
 - **Mac**: bấm chuột phải `Mo app (Mac).command` → Open. Cần Homebrew để cài ffmpeg.
 - Cách tay: `pip install -r requirements.txt` rồi `python run.py`, mở http://127.0.0.1:8765
 
-Lần đầu dựng video, app tải bộ nghe lời nói Whisper (model `small` ~500MB) về máy, các lần sau dùng offline. Đổi model trong ⚙ Cài đặt (`medium` nghe tiếng Việt chuẩn hơn nhưng chậm hơn).
+Lần đầu dựng video, app tải bộ nghe lời nói Whisper (model `medium` ~1.5GB) về máy, các lần sau dùng offline. Máy yếu thì đổi sang `small` trong ⚙ Cài đặt (nhanh hơn nhưng nghe tiếng Việt kém hơn). Trên máy 4 nhân, `medium` nghe 30 giây video mất khoảng 1 phút 20 giây.
 
 ## Tính năng
 

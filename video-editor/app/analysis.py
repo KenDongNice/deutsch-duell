@@ -11,7 +11,7 @@ from .paths import DATA, load_settings
 from .styles import PASTELS
 from .timeline import map_source_time, main_duration
 
-FILLERS = {"ờ", "ơ", "ừ", "ừm", "ừ m", "ưm", "ậm", "à", "á", "ạ à", "hừm", "hmm", "hm", "uh", "um", "uhm", "ừa", "ầy", "ờm", "ơ ơ", "ờ ờ"}
+FILLERS = {"ờ", "ơ", "ừ", "ừm", "ừ m", "ưm", "ậm", "à", "á", "ạ à", "hừm", "hmm", "hm", "uh", "um", "uhm", "ừa", "ầy", "ờm", "ồ", "ô", "ớ", "ơ ơ", "ờ ờ"}
 STUTTER_WORDS = {"cái", "là", "thì", "mà", "này", "với", "và", "cho", "của", "em", "anh", "chị", "mình", "các",
                  "những", "một", "để", "nó", "có", "rất", "cực", "siêu", "bạn", "mọi", "người", "này", "đây",
                  "thế", "vậy", "nhé", "nha", "kiểu", "tức", "ví", "khi", "nếu", "nên", "được", "đã", "sẽ", "đang"}
@@ -50,8 +50,11 @@ def transcribe(wav, settings, progress=None):
     """Trả về (words, segments). words: [{s,e,w}]; segments: [{s,e,text,w0,w1}]"""
     model = get_model(settings.get("whisper_model", "small"))
     lang = settings.get("language", "vi") or None
-    prompt = "Ờ, ừm, à, thì là, cái này, ờ. Xin chào các bạn, hôm nay mình review."
-    segs, info = model.transcribe(str(wav), language=lang, word_timestamps=True, beam_size=5,
+    prompt = "Ờ, ừm, à, ờ."
+    import numpy as np
+    # đọc thẳng file WAV 16kHz đã tách (không qua PyAV, tránh lỗi lệch phiên bản)
+    audio = np.fromfile(wav, dtype=np.int16)[22:].astype(np.float32) / 32768.0
+    segs, info = model.transcribe(audio, language=lang, word_timestamps=True, beam_size=5,
                                   initial_prompt=prompt if lang == "vi" else None,
                                   condition_on_previous_text=False, vad_filter=False)
     words, segments = [], []
@@ -88,9 +91,9 @@ def find_cuts(words, segments, cut):
                 gap_b = w["s"] - words[i - 1]["e"] if i > 0 else 9
                 gap_a = words[i + 1]["s"] - w["e"] if i + 1 < n else 9
                 # "à" cuối câu ("vậy à") là từ thật: chỉ bỏ khi đứng lẻ loi
-                if nw in ("à", "á") and gap_b < 0.12:
+                if nw in ("à", "á", "ồ", "ô") and gap_b < 0.12:
                     continue
-                if gap_b > 0.1 or gap_a > 0.1 or nw not in ("à", "á"):
+                if gap_b > 0.1 or gap_a > 0.1 or nw not in ("à", "á", "ồ", "ô"):
                     reason[i] = "tiếng đệm (ờ, à...)"
     if cut.get("repeats"):
         for i in range(n - 1):
@@ -104,6 +107,16 @@ def find_cuts(words, segments, cut):
                 reason[i] = reason[i] or "lặp từ"
                 reason[i + 1] = reason[i + 1] or "lặp từ"
     if cut.get("retakes") and segments:
+        # chia nhỏ theo chỗ ngắt hơi: Whisper hay gộp 2 lần nói vào 1 câu
+        phrases = []
+        for sg in segments:
+            st = sg["w0"]
+            for k in range(sg["w0"] + 1, sg["w1"]):
+                if words[k]["s"] - words[k - 1]["e"] > 0.5 or re.search(r"[.!?,]$", words[k - 1]["w"]):
+                    phrases.append({"s": words[st]["s"], "e": words[k - 1]["e"], "w0": st, "w1": k})
+                    st = k
+            phrases.append({"s": words[st]["s"], "e": words[sg["w1"] - 1]["e"], "w0": st, "w1": sg["w1"]})
+        segments = phrases
         for i, sg in enumerate(segments):
             a = [norm(words[k]["w"]) for k in range(sg["w0"], sg["w1"]) if reason[k] is None]
             a = [x for x in a if x and x not in FILLERS]
